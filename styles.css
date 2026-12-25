@@ -329,3 +329,24 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 .pc-acts .pc-go { padding: 0 20px; background: #9b1c1c; color: #fff; } /* dark red: this deletes photos */
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .pc-card.shake { animation: shake .35s ease-in-out; }
+
+/* ---------- Doodles: Christmas illustrations drifting behind the home and "Get ready!" screens ---------- */
+.doodled { isolation: isolate; }
+.doodles { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; transition: opacity .6s; }
+#screen-warm.ready .doodles { opacity: 0; } /* gone once the camera is live */
+@keyframes drift { from { transform: translateX(var(--a)) rotate(var(--r)); } to { transform: translateX(var(--b)) rotate(calc(var(--r) + var(--spin))); } }
+@keyframes bob { 50% { translate: 0 var(--bob); } }
+.dd { position: absolute; left: 0; transform: translateX(var(--x0)) rotate(var(--r)); will-change: transform;
+  animation: drift var(--t) linear var(--delay) infinite, bob var(--bt) ease-in-out var(--delay) infinite; }
+.dd.far { opacity: .5; filter: saturate(.75); }
+.dd.mid { opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .dd { animation: none; } }
+/* home: the words sit on a paper card; on the iPad the photo carousel is shorter, with doodles above and below it */
+.doodled .home-low { --cm: max(12px, calc(var(--pad) - 32px)); margin-left: var(--cm); margin-right: var(--cm);
+  padding: 28px calc(var(--pad) - var(--cm)); background: #fbfaf7; box-shadow: 0 16px 44px rgba(20,20,30,0.07); }
+body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px); min-height: 160px; margin-top: auto; margin-bottom: auto; }
+/* Get ready: paper viewfinder, and paper labels behind the words that sit on the doodles */
+#screen-warm:not(.ready) .frame { background: #fbfaf7; }
+#screen-warm:not(.ready) .lookup span { background: #fbfaf7; padding: 6px 12px 8px; margin-left: -12px; margin-bottom: -8px; box-shadow: 0 10px 30px rgba(20,20,30,0.08); }
+#screen-warm:not(.ready) .camstat span { background: #fbfaf7; padding: 6px 12px; box-shadow: 0 8px 24px rgba(20,20,30,0.06); }
+#screen-warm:not(.ready) .cancel { background: #fbfaf7; padding: 0 14px; }

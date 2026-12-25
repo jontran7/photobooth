@@ -1,6 +1,7 @@
 import { renderPrint, LAYOUTS, PHOTO_RATIO } from './render.js';
 import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
+import { mountDoodles } from './doodles.js';
 
 const $ = (s) => document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -122,7 +123,9 @@ async function buildHome() {
     const a = reelUrls.filter((_, i) => i % 2 === 0), b = reelUrls.filter((_, i) => i % 2 === 1);
     // the lane is exactly two identical halves, so sliding it by half (-50%) loops with no jump
     const lane = (list) => {
-      let half = [...list]; while (half.length < 6) half = half.concat(list);
+      // each half must be wider than the screen, or a gap shows at the end (tiles can be small on a short carousel)
+      const need = Math.max(6, Math.ceil(innerWidth / 90) + 1);
+      let half = [...list]; while (half.length < need) half = half.concat(list);
       const html = half.map((u, i) => `<div class="ph" style="background-image:url('${u}');transform:rotate(${tilt(i)}deg)"></div>`).join('');
       return html + html;
     };
@@ -613,4 +616,7 @@ if ('serviceWorker' in navigator) {
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 }
+// Christmas doodles drifting behind the home and "Get ready!" screens
+mountDoodles([[$('#screen-home'), 5], [$('#screen-warm'), 7]]);
+
 window.__booth = { S, renderSelect, openSelect };
