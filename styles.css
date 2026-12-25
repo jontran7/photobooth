@@ -363,3 +363,15 @@ body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px
 .galreset.del { color: #9b1c1c; }
 .camacts { display: flex; gap: 28px; }
 #screen-warm:not(.ready) [data-act="cam-reset"] { display: none; } /* only once the camera is showing */
+/* Choose a border: the two versions of the real print side by side */
+#screen-border { padding: calc(40px + var(--safe-t)) clamp(20px, 7.7vw, 64px) calc(32px + var(--safe-b)); overflow-y: auto; }
+.borders { margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 4vw, 36px); }
+.bopt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 0; }
+.bopt .bprev { width: 100%; aspect-ratio: 1181 / 1748; max-height: 58dvh; background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 14px 34px rgba(20,20,30,0.12); margin-bottom: 14px; display: grid; place-items: center; overflow: hidden; position: relative; transition: box-shadow .2s; }
+.bopt .bprev img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .4s; }
+.bopt .bprev.ready img { opacity: 1; }
+.bopt .bprev:not(.ready)::after { content: 'Drawing…'; font: 12px var(--mono); color: var(--faint); }
+.bopt[aria-pressed="true"] .bprev { box-shadow: 0 0 0 3px var(--accent), 0 14px 34px rgba(20,20,30,0.12); }
+.bopt .nm { font-size: 19px; line-height: 1.2; }
+.bopt[aria-pressed="true"] .nm::after { content: ' ✓'; color: var(--accent); }
+.bopt .ds { font: 12px var(--mono); color: var(--muted); }

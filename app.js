@@ -1,4 +1,4 @@
-import { renderPrint, LAYOUTS, PHOTO_RATIO } from './render.js';
+import { renderPrint, LAYOUTS, PHOTO_RATIO, BORDERS } from './render.js';
 import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountDoodles, mountConfetti } from './doodles.js';
@@ -438,23 +438,45 @@ function renderSelect() {
   $('#hint').textContent = hint; $('#summary').textContent = summary;
   requestAnimationFrame(fitSelect);
   const ready = S.mode && k >= cfg.min;
-  $('#print-label').textContent = S.mode === 'single' && k > 1 ? `Print ${k}` : 'Print';
-  $('#print-btn').disabled = !(ready && S.blobs);
-  if (ready && !S.blobs) prerender();
+  $('#print-btn').disabled = !ready;
 }
 
-// Prints are drawn as soon as the choice is complete, so the Print tap can open the share sheet at once.
+// ---------- Choose a border ----------
+// Both versions of the print are drawn as soon as this step opens, so its previews are the real prints
+// and the Print tap can open the print options at once.
 let renderSeq = 0;
-async function prerender() {
+S.border = 'stickers';
+async function openBorder() {
   const seq = ++renderSeq;
+  S.blobs = null; S.borderBlobs = {};
+  $('#border-print').disabled = true;
+  renderBorder();
+  show('border');
+  $('#screen-border').scrollTop = 0;
   const picked = S.picks[S.mode].map((i) => S.photos[i].img);
-  const blobs = S.mode === 'single'
-    ? await Promise.all(picked.map((img) => renderPrint('single', [img])))
-    : [await renderPrint(S.mode, picked)];
-  if (seq !== renderSeq) return;
-  S.blobs = blobs;
-  preparePrint(blobs);
-  $('#print-btn').disabled = false;
+  for (const b of [S.border, ...Object.keys(BORDERS).filter((x) => x !== S.border)]) {
+    const blobs = [await renderPrint(S.mode, picked, { border: b })];
+    if (seq !== renderSeq) return;
+    S.borderBlobs[b] = blobs;
+    const img = $(`.bopt[data-border="${b}"] img`);
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(blobs[0]);
+    img.closest('.bprev').classList.add('ready');
+    if (b === S.border) useBorder(b);
+  }
+}
+function renderBorder() {
+  document.querySelectorAll('.bopt').forEach((el) => el.setAttribute('aria-pressed', el.dataset.border === S.border));
+  $('#border-title').textContent = BORDERS[S.border];
+  $('#border-hint').textContent = '1 print · ' + MODES[S.mode].name.toLowerCase();
+}
+function useBorder(b) {
+  S.border = b;
+  renderBorder();
+  const blobs = S.borderBlobs && S.borderBlobs[b];
+  S.blobs = blobs || null;
+  $('#border-print').disabled = !blobs;
+  if (blobs) preparePrint(blobs);
 }
 
 function pick(i) {
@@ -630,6 +652,8 @@ document.addEventListener('click', (e) => {
   if (gp) return galPick(Number(gp.dataset.gpick));
   const zm = e.target.closest('[data-zoom]');
   if (zm) return setZoom(Number(zm.dataset.zoom));
+  const bo = e.target.closest('[data-border]');
+  if (bo) return useBorder(bo.dataset.border);
   const md = e.target.closest('[data-mode]');
   if (md && !md.disabled) { S.mode = md.dataset.mode; S.blobs = null; renderSeq++; renderSelect(); return; }
   const a = e.target.closest('[data-act]');
@@ -639,6 +663,8 @@ document.addEventListener('click', (e) => {
     upload: pickFiles,
     home: goHome,
     start: () => runBooth(),
+    'to-border': () => openBorder(),
+    'border-back': () => { renderSeq++; show('select'); },
     'cam-reset': () => resetCamera(),
     'booth-close': goHome,
     timer: () => { const o = [3, 5, 10]; S.timer = o[(o.indexOf(S.timer) + 1) % o.length]; $('#timer').textContent = S.timer + 's'; },
@@ -673,6 +699,6 @@ if ('serviceWorker' in navigator) {
 // Christmas doodles drifting behind the home and "Get ready!" screens
 mountDoodles([[$('#screen-home'), 5], [$('#screen-warm'), 7]]);
 // a few small ones in the margins of the choose photos and gallery screens
-mountConfetti([[$('#screen-select'), 11], [$('#screen-gallery'), 17]]);
+mountConfetti([[$('#screen-select'), 11], [$('#screen-gallery'), 17], [$('#screen-border'), 19]]);
 
 window.__booth = { S, renderSelect, openSelect };

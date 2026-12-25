@@ -85,8 +85,53 @@ export const LAYOUTS = {
   } },
 };
 
-export function renderPrint(layout, photos) {
+// ---------- Borders ----------
+// "Holiday stickers": die-cut doodle stickers (a white edge and a soft shadow) on the photo corners,
+// as on the design canvas (Print border B). Positions are in print px: [doodle, left, top, size, degrees].
+export const BORDERS = { stickers: 'Holiday stickers', none: 'Plain' };
+const STICKERS = {
+  twoup: [['christmas-tree', 17, 11, 190, -14], ['gift', 968, 643, 180, 12], ['wreath', 19, 756, 160, 10],
+          ['ornament', 988, 1418, 170, -10], ['hot-cocoa', 40, 1581, 150, -8]],
+  strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 781, 118, 12],
+          ['gingerbread-man', ox + 452, 1597, 104, -8]]),
+};
+const doodleCache = new Map();
+function doodle(name) {
+  if (!doodleCache.has(name)) {
+    doodleCache.set(name, new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(img); img.onerror = () => res(null);
+      img.src = 'doodles/' + name + '.svg';
+    }));
+  }
+  return doodleCache.get(name);
+}
+async function drawSticker(ctx, name, x, y, size, deg) {
+  const img = await doodle(name);
+  if (!img) return;
+  const edge = Math.round(size * 0.035) + 2, pad = edge + 14, n = size + 2 * pad;
+  // the doodle, drawn sharp at its print size
+  const art = document.createElement('canvas'); art.width = art.height = n;
+  art.getContext('2d').drawImage(img, pad, pad, size, size);
+  // its outline grown by `edge` px in white: the sticker's die-cut edge
+  const cut = document.createElement('canvas'); cut.width = cut.height = n;
+  const cc = cut.getContext('2d');
+  for (let a = 0; a < 24; a++) cc.drawImage(art, Math.cos(a / 24 * 2 * Math.PI) * edge, Math.sin(a / 24 * 2 * Math.PI) * edge);
+  cc.globalCompositeOperation = 'source-in'; cc.fillStyle = '#fff'; cc.fillRect(0, 0, n, n);
+  ctx.save();
+  ctx.translate(x + size / 2, y + size / 2); ctx.rotate(deg * Math.PI / 180);
+  ctx.shadowColor = 'rgba(20,20,30,0.22)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
+  ctx.drawImage(cut, -n / 2, -n / 2);
+  ctx.shadowColor = 'transparent';
+  ctx.drawImage(art, -n / 2, -n / 2);
+  ctx.restore();
+}
+
+export async function renderPrint(layout, photos, { border = 'none' } = {}) {
   const { c, ctx } = sheet();
   LAYOUTS[layout].draw(ctx, photos);
+  if (border === 'stickers' && STICKERS[layout]) {
+    for (const [name, x, y, size, deg] of STICKERS[layout]) await drawSticker(ctx, name, x, y, size, deg);
+  }
   return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
 }
