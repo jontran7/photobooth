@@ -16,7 +16,7 @@
     .col { width: 100%; max-width: 480px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: calc(16px + var(--safe-t)) 24px calc(16px + var(--safe-b)); overflow-y: auto; }
     .tag { padding: 4px 8px; border: 1px solid var(--rule); }
     /* every hunt screen: a 44 px top row, then the title 8 px below it, so nothing jumps between screens */
-    #screen-start .toplinks, #screen-list .toplinks, #screen-print .toplinks { min-height: 44px; }
+    #screen-list .toplinks, #screen-print .toplinks { min-height: 44px; }
     h1.big { margin: 8px 0 0; font-size: clamp(28px, 4.4dvh, 36px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
     h1.mid { margin: 8px 0 0; font-size: clamp(24px, 3.4dvh, 28px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
     .intro { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
@@ -27,11 +27,11 @@
     .cta:disabled { opacity: .4; }
     .cta span:last-child { font-size: 20px; }
     .spacer { min-height: 12px; flex: 1; }
-    .bar4 { margin-top: 10px; height: 4px; background: var(--well); }
+    .bar4 { margin-top: 14px; height: 4px; background: var(--well); }
     .bar4 i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
     .hl { margin-top: 8px; border-top: 1px solid var(--rule); }
-    #screen-list.enter #list-title, #screen-list.enter .bar4, #screen-list.enter #count, #screen-list.enter .hrow { animation: rise .5s ease-out both; }
-    #screen-list.enter .bar4 { animation-delay: .05s; } #screen-list.enter #count { animation-delay: .08s; }
+    #screen-list.enter h1, #screen-list.enter .intro, #screen-list.enter .bar4, #screen-list.enter #count, #screen-list.enter .hrow { animation: rise .5s ease-out both; }
+    #screen-list.enter .intro { animation-delay: .03s; } #screen-list.enter .bar4 { animation-delay: .05s; } #screen-list.enter #count { animation-delay: .08s; }
     #screen-list.enter .hrow { animation-delay: calc(.12s + var(--i, 0) * .05s); }
     .hrow { display: flex; align-items: center; gap: 12px; padding: clamp(3px, 0.6dvh, 7px) 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; }
     .thumb { flex: none; position: relative; width: clamp(44px, 6.6dvh, 56px); aspect-ratio: 1055 / 712; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
@@ -78,25 +78,16 @@
   </style>
 </head>
 <body>
-  <!-- H1 · Start -->
-  <section id="screen-start" class="screen active"><div class="col">
-    <div class="toplinks"><span class="tag">Photo hunt</span><span>Christmas 2026</span></div>
+  <!-- H1 · The hunt: the intro and the checklist on one screen -->
+  <section id="screen-list" class="screen active"><div class="col">
+    <div class="toplinks"><span class="tag">Photo hunt</span><button class="reset" data-act="reset" id="reset">Start over</button></div>
     <h1 class="big">Photo scavenger hunt</h1>
     <p class="intro">Take all 8 photos then find Jonathan to claim the reward</p>
-    <ol id="plist" class="plist"></ol>
-    <div class="spacer"></div>
-    <button class="cta" data-go="list"><span id="start-label">Start the hunt</span><span>→</span></button>
-  </div></section>
-
-  <!-- H2 · Checklist -->
-  <section id="screen-list" class="screen"><div class="col">
-    <div class="toplinks"><button data-go="start">← Prompts</button><button class="reset" data-act="reset" id="reset">Start over</button></div>
-    <h1 class="mid" id="list-title">Find them all</h1>
     <div class="bar4"><i id="bar"></i></div>
     <span class="mono" style="margin-top:8px;font-size:12px" id="count">0 of 8 found · tap a prompt to take its photo</span>
     <div id="hl" class="hl"></div>
     <div class="spacer"></div>
-    <button class="cta" id="to-print" data-go="print" disabled><span id="to-print-label">Find 2 more to print</span><span>→</span></button>
+    <button class="cta" id="to-print" data-go="print" disabled><span id="to-print-label">Find 8 more to claim the reward</span><span>→</span></button>
   </div></section>
 
   <!-- H3 · Print the hunt: all 8 photos on four two-photo sheets, in hunt order -->

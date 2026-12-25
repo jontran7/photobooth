@@ -101,13 +101,20 @@ async function buildHome() {
   reelUrls.forEach((u) => URL.revokeObjectURL(u));
   reelUrls = shots.map((b) => URL.createObjectURL(b));
   const useReel = reelUrls.length >= 3;
-  $('#reel').classList.toggle('hidden', !useReel);
-  $('#cover').classList.toggle('hidden', useReel);
+  // phones never show the striped cover: before there are photos, the reel runs with empty frames
+  const emptyReel = !useReel && phoneHome;
+  $('#reel').classList.toggle('hidden', !useReel && !emptyReel);
+  $('#cover').classList.toggle('hidden', useReel || emptyReel);
+  const tilt = (i) => [-1.5, 1, 0, 1.5, -1, 0.5][i % 6];
   if (useReel) {
     const a = reelUrls.filter((_, i) => i % 2 === 0), b = reelUrls.filter((_, i) => i % 2 === 1);
-    const lane = (list) => [...list, ...list, ...list].map((u, i) => `<div class="ph" style="background-image:url('${u}');transform:rotate(${[-1.5, 1, 0, 1.5, -1, 0.5][i % 6]}deg)"></div>`).join('');
+    const lane = (list) => [...list, ...list, ...list].map((u, i) => `<div class="ph" style="background-image:url('${u}');transform:rotate(${tilt(i)}deg)"></div>`).join('');
     document.querySelector('.lane.l').innerHTML = lane(a);
     document.querySelector('.lane.r').innerHTML = lane(b.length ? b : a);
+  } else if (emptyReel) {
+    const lane = () => Array.from({ length: 12 }, (_, i) => `<div class="ph" style="transform:rotate(${tilt(i)}deg)"></div>`).join('');
+    document.querySelector('.lane.l').innerHTML = lane();
+    document.querySelector('.lane.r').innerHTML = lane();
   }
   const phone = document.body.classList.contains('phone');
   // same layout on both: the reel and "From the gallery" once there are photos, the cover card before that

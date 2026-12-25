@@ -72,16 +72,13 @@ async function shrink(file) {
 const found = () => photos.filter(Boolean).length;
 
 // ---------- H1 + H2 ----------
-$('#plist').innerHTML = PROMPTS.map(([t], i) => `<li class="rise" style="animation-delay:${0.1 + i * 0.06}s"><span class="mono">0${i + 1}</span><span>${esc(t)}</span></li>`).join('');
 
 function renderList() {
   const n = found();
-  $('#list-title').textContent = n === N ? 'All eight found!' : 'Find them all';
   $('#count').textContent = `${n} of ${N} found · tap a prompt to take its photo`;
   $('#bar').style.width = (n / N * 100) + '%';
-  $('#start-label').textContent = n ? `Keep going · ${n} of ${N}` : 'Start the hunt';
   $('#to-print').disabled = n < N;
-  $('#to-print-label').textContent = n === N ? 'Print your scavenger hunt' : `Find ${N - n} more to print`;
+  $('#to-print-label').textContent = n === N ? 'Print your scavenger hunt' : `Find ${N - n} more to claim the reward`;
   $('#hl').innerHTML = PROMPTS.map(([t], i) => {
     const p = photos[i];
     return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
@@ -193,15 +190,16 @@ document.addEventListener('click', async (e) => {
 (async () => {
   for (let i = 0; i < N; i++) { const b = await load(i); if (b) { try { photos[i] = { blob: b, ...(await toImage(b)) }; } catch {} } }
   renderList();
+  show('list'); // plays the checklist's entrance
 })();
 // Offline copy. updateViaCache 'none' makes Safari check for a new sw.js on every load instead of
 // trusting its own cache; when a newer version takes over, reload once so it shows straight away
-// (only from the start screen, so nobody is interrupted mid-way).
+// (only from the checklist, so nobody is interrupted mid-print).
 if ('serviceWorker' in navigator) {
   const hadOne = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadOne && !reloaded && document.querySelector('#screen-start')?.classList.contains('active')) { reloaded = true; location.reload(); }
+    if (hadOne && !reloaded && document.querySelector('#screen-list')?.classList.contains('active')) { reloaded = true; location.reload(); }
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 }
