@@ -60,11 +60,20 @@
   <section id="screen-gallery" class="screen">
     <div class="toplinks">
       <button data-act="home">← Back</button>
-      <span id="gal-count"></span>
+      <span class="galtop"><span id="gal-count"></span><button class="galreset" data-act="gal-reset">Reset</button></span>
     </div>
     <div class="h" style="margin-top:16px"><span class="mono">02</span><h1>Gallery</h1></div>
     <p class="mono" style="margin:10px 0 0">Tap up to 4 photos to print them again</p>
     <div id="gal" class="gal choosing"></div>
+    <!-- clearing the gallery needs the passcode (only the host knows it) -->
+    <div id="passcode" class="passcode hidden" role="dialog" aria-modal="true" aria-labelledby="pc-title">
+      <form class="pc-card" id="pc-form" autocomplete="off">
+        <b id="pc-title">Clear the gallery?</b>
+        <span id="pc-hint">Enter the passcode to delete every photo on this iPad.</span>
+        <input id="pc-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Passcode">
+        <div class="pc-acts"><button type="button" data-act="pc-cancel">Cancel</button><button type="submit" class="pc-go">Clear gallery</button></div>
+      </form>
+    </div>
     <p id="gal-empty" class="galempty hidden">No photos yet. Take some in the booth and they’ll show up here.</p>
     <div class="printbar">
       <div class="line">

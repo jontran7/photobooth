@@ -454,6 +454,41 @@ function goHome() {
 
 // ---------- Gallery: every booth photo taken on this iPad ----------
 const G = { items: [], picks: [] };
+// ---------- Gallery reset (passcode) ----------
+// Only a hash of the passcode is kept here, so reading the page's code doesn't reveal it.
+const RESET_HASH = '761c4dad204ca98a9946bd9913d764667c8cb1a8217ba33c5d7fadf0a0277301';
+async function passHash(code) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('phran-gallery:' + code));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function openPasscode() {
+  $('#pc-input').value = '';
+  $('#pc-hint').textContent = 'Enter the passcode to delete every photo on this iPad.';
+  $('#pc-hint').classList.remove('bad');
+  $('#passcode').classList.remove('hidden');
+  setTimeout(() => $('#pc-input').focus(), 50);
+}
+function closePasscode() { $('#pc-input').blur(); $('#passcode').classList.add('hidden'); }
+async function clearGallery() {
+  try { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); tx.objectStore('shots').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {}
+}
+$('#pc-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('#pc-input').value.trim();
+  if (code && (await passHash(code)) === RESET_HASH) {
+    closePasscode();
+    await clearGallery();
+    toast('Gallery cleared');
+    openGallery();
+  } else {
+    const card = $('.pc-card');
+    $('#pc-hint').textContent = 'That passcode isn’t right.';
+    $('#pc-hint').classList.add('bad');
+    $('#pc-input').value = '';
+    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  }
+});
+
 async function openGallery() {
   G.items.forEach((it) => URL.revokeObjectURL(it.url));
   const entries = await recentEntries(200);
@@ -461,6 +496,7 @@ async function openGallery() {
   G.picks = [];
   $('#gal-count').textContent = G.items.length ? `${G.items.length} photo${G.items.length === 1 ? '' : 's'}` : '';
   $('#gal-empty').classList.toggle('hidden', G.items.length > 0);
+  $('.galreset').classList.toggle('hidden', !G.items.length);
   $('#gal').innerHTML = G.items.map((it, i) => `<div class="shot drop" style="animation-delay:${Math.min(i, 9) * 0.05}s">
       <div class="pic" style="background-image:url('${it.url}')"></div>
       <button data-gpick="${i}" aria-pressed="false" aria-label="Choose photo ${i + 1}"><span class="badge"></span></button>
@@ -549,6 +585,8 @@ document.addEventListener('click', (e) => {
     redo: () => { if (S.source === 'booth') openWarm(); else if (S.source === 'gallery') openGallery(); else pickFiles(); },
     gallery: () => (document.body.classList.contains('phone') ? (location.href = 'hunt.html') : openGallery()),
     'gal-go': galGo,
+    'gal-reset': openPasscode,
+    'pc-cancel': closePasscode,
     print: () => doPrint(),
   })[a.dataset.act]?.();
 });

@@ -288,3 +288,18 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
   .pbox { height: 76px; }
 }
 .hintx b .tick { font: 500 17px var(--sans); color: var(--accent); margin-left: 8px; }
+/* gallery: Reset next to the photo count, and the passcode sheet */
+.galtop { display: flex; align-items: center; gap: 14px; }
+.galreset { min-height: 44px; font: 13px var(--mono); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.passcode { position: fixed; inset: 0; z-index: 20; background: rgba(20,20,24,0.35); display: grid; place-items: center; padding: 24px; }
+.pc-card { width: min(420px, 100%); background: var(--paper); box-shadow: 0 24px 60px rgba(20,20,30,0.25); padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+.pc-card b { font-weight: 300; font-size: 28px; letter-spacing: -0.02em; }
+.pc-card span { font-size: 15px; color: var(--soft); }
+.pc-card span.bad { color: var(--warn); }
+.pc-card input { margin-top: 8px; height: 56px; border: 1px solid var(--rule); background: #fff; font: 28px var(--mono); letter-spacing: 0.4em; text-align: center; color: var(--ink); width: 100%; box-sizing: border-box; -webkit-user-select: text; user-select: text; }
+.pc-card input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.pc-acts { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+.pc-acts button { min-height: 48px; font-size: 17px; color: var(--muted); }
+.pc-acts .pc-go { padding: 0 20px; background: var(--ink); color: #fff; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.pc-card.shake { animation: shake .35s ease-in-out; }
