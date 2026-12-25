@@ -288,7 +288,7 @@ async function runBooth() {
     await sleep(900);
   }
   if (run !== booth.run) return;
-  frameMsg(`<span class="donemsg">All ${SHOTS} taken</span>`);
+  frameMsg(''); // nothing over the live camera once all photos are taken
   $('#bprogress').textContent = `${SHOTS} of ${SHOTS} taken`;
   $('#bacts').classList.remove('hidden');
 }
