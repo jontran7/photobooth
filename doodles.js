@@ -67,3 +67,54 @@ export function mountDoodles(screens) {
     ro.observe(layer);
   }
 }
+
+// Small doodle confetti: a few little illustrations sitting still in a screen's side margins, out of the way of
+// the photos and words. [[sectionElement, seed], ...]
+function buildConfetti(layer, seed) {
+  const w = layer.clientWidth, h = layer.clientHeight;
+  if (!w || !h) return;
+  const r = rng(seed);
+  const pad = Math.min(64, Math.max(20, w * 0.077));        // the screen's side padding
+  const lo = w > 600 ? 30 : 20, hi = w > 600 ? 44 : 27;
+  const n = w > 600 ? 14 : 10;
+  const names = NAMES.slice().sort(() => r() - 0.5);
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    const s = Math.round(lo + (hi - lo) * r());
+    const left = i % 2 === 0;
+    const slot = Math.floor(i / 2), rows = Math.ceil(n / 2);
+    const band = h - (w > 600 ? 150 : 175);   // keep clear of the bar along the bottom
+    const y = Math.round(((slot + 0.15 + 0.7 * r()) / rows) * band - s / 2 + (left ? 0 : band / rows / 2));
+    const room = Math.max(4, pad - s - 4);    // stay inside the margin, never over the photos or words
+    const x = Math.round(left ? -s * 0.15 + room * r() : w - pad + 4 + room * r());
+    const img = document.createElement('img');
+    img.className = 'cf';
+    img.src = 'doodles/' + names[i % names.length] + '.svg';
+    img.alt = ''; img.decoding = 'async';
+    img.style.cssText = `left:${x}px;top:${Math.min(band - s, Math.max(4, y))}px;width:${s}px;height:${s}px;transform:rotate(${Math.round(-24 + 48 * r())}deg)`;
+    frag.appendChild(img);
+  }
+  layer.replaceChildren(frag);
+}
+export function mountConfetti(screens) {
+  const seeds = new Map(), sizes = new Map();
+  const ro = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      const { width, height } = e.contentRect;
+      if (!width || !height) continue;
+      const key = Math.round(width) + 'x' + Math.round(height);
+      if (sizes.get(e.target) === key) continue;
+      sizes.set(e.target, key);
+      buildConfetti(e.target, seeds.get(e.target));
+    }
+  });
+  for (const [el, seed] of screens) {
+    const layer = document.createElement('div');
+    layer.className = 'confetti';
+    layer.setAttribute('aria-hidden', 'true');
+    el.classList.add('doodled');
+    el.prepend(layer);
+    seeds.set(layer, seed);
+    ro.observe(layer);
+  }
+}

@@ -1,7 +1,7 @@
 import { renderPrint, LAYOUTS, PHOTO_RATIO } from './render.js';
 import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
-import { mountDoodles } from './doodles.js';
+import { mountDoodles, mountConfetti } from './doodles.js';
 
 const $ = (s) => document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -618,5 +618,7 @@ if ('serviceWorker' in navigator) {
 }
 // Christmas doodles drifting behind the home and "Get ready!" screens
 mountDoodles([[$('#screen-home'), 5], [$('#screen-warm'), 7]]);
+// a few small ones in the margins of the choose photos and gallery screens
+mountConfetti([[$('#screen-select'), 11], [$('#screen-gallery'), 17]]);
 
 window.__booth = { S, renderSelect, openSelect };

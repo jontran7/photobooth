@@ -352,3 +352,6 @@ body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px
 #screen-warm:not(.ready) .lookup span { background: #fbfaf7; padding: 6px 12px 8px; margin-left: -12px; margin-bottom: -8px; box-shadow: 0 10px 30px rgba(20,20,30,0.08); }
 #screen-warm:not(.ready) .camstat span { background: #fbfaf7; padding: 6px 12px; box-shadow: 0 8px 24px rgba(20,20,30,0.06); }
 #screen-warm:not(.ready) .cancel { background: #fbfaf7; padding: 0 14px; }
+/* small doodle confetti in the side margins (choose photos, gallery); fixed, so it stays put while the screen scrolls */
+.confetti { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.confetti .cf { position: absolute; }
