@@ -127,9 +127,21 @@ async function drawSticker(ctx, name, x, y, size, deg) {
   ctx.restore();
 }
 
-export async function renderPrint(layout, photos, { border = 'none' } = {}) {
+// "Grayscale": the photos (and the caption, already grey) in black and white; the stickers stay in colour.
+export const FILTERS = { color: 'Color', gray: 'Grayscale' };
+function grayscale(ctx) {
+  const d = ctx.getImageData(0, 0, W, H), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const y = 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
+    p[i] = p[i + 1] = p[i + 2] = y;
+  }
+  ctx.putImageData(d, 0, 0);
+}
+
+export async function renderPrint(layout, photos, { border = 'none', filter = 'color' } = {}) {
   const { c, ctx } = sheet();
   LAYOUTS[layout].draw(ctx, photos);
+  if (filter === 'gray') grayscale(ctx);
   if (border === 'stickers' && STICKERS[layout]) {
     for (const [name, x, y, size, deg] of STICKERS[layout]) await drawSticker(ctx, name, x, y, size, deg);
   }

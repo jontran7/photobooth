@@ -1,4 +1,4 @@
-import { renderPrint, LAYOUTS, PHOTO_RATIO, BORDERS } from './render.js';
+import { renderPrint, LAYOUTS, PHOTO_RATIO, BORDERS, FILTERS } from './render.js';
 import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountDoodles, mountConfetti } from './doodles.js';
@@ -441,43 +441,59 @@ function renderSelect() {
   $('#print-btn').disabled = !ready;
 }
 
-// ---------- Choose a border ----------
-// Both versions of the print are drawn as soon as this step opens, so its previews are the real prints
-// and the Print tap can open the print options at once.
+// ---------- Choose effects: a border and a filter ----------
+// The print is drawn every way as soon as this step opens (the chosen filter first), so the previews are the
+// real prints and the Print tap can open the print options at once.
 let renderSeq = 0;
-S.border = 'stickers';
+S.border = 'stickers'; S.filter = 'color';
+const fxKey = (b, f) => b + '|' + f;
 async function openBorder() {
   const seq = ++renderSeq;
-  S.blobs = null; S.borderBlobs = {};
+  S.blobs = null; S.fxBlobs = {};
   $('#border-print').disabled = true;
+  document.querySelectorAll('.bprev').forEach((el) => el.classList.remove('ready'));
   renderBorder();
   show('border');
   $('#screen-border').scrollTop = 0;
   const picked = S.picks[S.mode].map((i) => S.photos[i].img);
-  for (const b of [S.border, ...Object.keys(BORDERS).filter((x) => x !== S.border)]) {
-    const blobs = [await renderPrint(S.mode, picked, { border: b })];
+  const order = [];
+  for (const f of [S.filter, ...Object.keys(FILTERS).filter((x) => x !== S.filter)])
+    for (const b of [S.border, ...Object.keys(BORDERS).filter((x) => x !== S.border)]) order.push([b, f]);
+  for (const [b, f] of order) {
+    const blobs = [await renderPrint(S.mode, picked, { border: b, filter: f })];
     if (seq !== renderSeq) return;
-    S.borderBlobs[b] = blobs;
-    const img = $(`.bopt[data-border="${b}"] img`);
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.src = URL.createObjectURL(blobs[0]);
-    img.closest('.bprev').classList.add('ready');
-    if (b === S.border) useBorder(b);
+    S.fxBlobs[fxKey(b, f)] = blobs;
+    if (f === S.filter) showPreview(b);
+    if (b === S.border && f === S.filter) useEffects();
   }
+}
+// the border previews show the print with the chosen filter
+function showPreview(b) {
+  const blobs = S.fxBlobs && S.fxBlobs[fxKey(b, S.filter)];
+  const img = $(`.bopt[data-border="${b}"] img`), box = img.closest('.bprev');
+  if (!blobs) { box.classList.remove('ready'); return; }
+  if (img.dataset.key === fxKey(b, S.filter)) return;
+  if (img.src) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(blobs[0]); img.dataset.key = fxKey(b, S.filter);
+  box.classList.add('ready');
 }
 function renderBorder() {
   document.querySelectorAll('.bopt').forEach((el) => el.setAttribute('aria-pressed', el.dataset.border === S.border));
-  $('#border-title').textContent = BORDERS[S.border];
+  document.querySelectorAll('.fopt').forEach((el) => el.setAttribute('aria-pressed', el.dataset.filter === S.filter));
+  $('.borders').classList.toggle('gray', S.filter === 'gray');
+  $('#border-title').textContent = BORDERS[S.border] + ' · ' + FILTERS[S.filter];
   $('#border-hint').textContent = '1 print · ' + MODES[S.mode].name.toLowerCase();
 }
-function useBorder(b) {
-  S.border = b;
+function useEffects() {
   renderBorder();
-  const blobs = S.borderBlobs && S.borderBlobs[b];
+  Object.keys(BORDERS).forEach(showPreview);
+  const blobs = S.fxBlobs && S.fxBlobs[fxKey(S.border, S.filter)];
   S.blobs = blobs || null;
   $('#border-print').disabled = !blobs;
   if (blobs) preparePrint(blobs);
 }
+function useBorder(b) { S.border = b; useEffects(); }
+function useFilter(f) { S.filter = f; useEffects(); }
 
 function pick(i) {
   const cfg = MODES[S.mode], list = S.picks[S.mode];
@@ -654,6 +670,8 @@ document.addEventListener('click', (e) => {
   if (zm) return setZoom(Number(zm.dataset.zoom));
   const bo = e.target.closest('[data-border]');
   if (bo) return useBorder(bo.dataset.border);
+  const fo = e.target.closest('[data-filter]');
+  if (fo) return useFilter(fo.dataset.filter);
   const md = e.target.closest('[data-mode]');
   if (md && !md.disabled) { S.mode = md.dataset.mode; S.blobs = null; renderSeq++; renderSelect(); return; }
   const a = e.target.closest('[data-act]');

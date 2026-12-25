@@ -158,20 +158,28 @@
     </div>
   </section>
 
-  <!-- Choose a border (after the photos and the layout) -->
+  <!-- Choose effects (after the photos and the layout): a border and a filter -->
   <section id="screen-border" class="screen">
     <div class="toplinks">
       <button data-act="border-back">← Back</button>
       <span></span>
     </div>
-    <div class="h" style="margin-top:16px"><span class="mono">03</span><h1>Choose a border</h1></div>
-    <div id="borders" class="borders">
-      <button class="bopt" data-border="stickers" aria-pressed="true"><span class="bprev"><img alt="Your print with holiday stickers"></span><span class="nm">Holiday stickers</span><span class="ds">doodle stickers on the corners</span></button>
-      <button class="bopt" data-border="none" aria-pressed="false"><span class="bprev"><img alt="Your print with no border"></span><span class="nm">Plain</span><span class="ds">just your photos</span></button>
+    <div class="h" style="margin-top:16px"><span class="mono">03</span><h1>Choose effects</h1></div>
+    <div class="fxsec"><span class="fxlab mono">Border</span>
+      <div id="borders" class="borders">
+        <button class="bopt" data-border="stickers" aria-pressed="true"><span class="bprev"><img alt="Your print with holiday stickers"></span><span class="nm">Holiday stickers</span><span class="ds">doodle stickers on the corners</span></button>
+        <button class="bopt" data-border="none" aria-pressed="false"><span class="bprev"><img alt="Your print with no border"></span><span class="nm">Plain</span><span class="ds">just your photos</span></button>
+      </div>
+    </div>
+    <div class="fxsec"><span class="fxlab mono">Filter</span>
+      <div class="filters">
+        <button class="fopt" data-filter="color" aria-pressed="true"><span class="sw color"></span><span class="nm">Color</span></button>
+        <button class="fopt" data-filter="gray" aria-pressed="false"><span class="sw gray"></span><span class="nm">Grayscale</span></button>
+      </div>
     </div>
     <div class="printbar">
       <div class="line">
-        <div class="hintx"><b id="border-title">Holiday stickers</b><span id="border-hint">1 print</span></div>
+        <div class="hintx"><b id="border-title">Holiday stickers · Color</b><span id="border-hint">1 print</span></div>
         <button class="go" id="border-print" data-act="print" disabled><span class="lab">Print</span><span class="arrow">→</span></button>
       </div>
       <div class="status"><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span></div>
