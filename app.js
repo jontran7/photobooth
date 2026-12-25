@@ -78,10 +78,26 @@ async function shotCount() {
   try { const d = await db(); return await new Promise((res) => { const r = d.transaction('shots').objectStore('shots').count(); r.onsuccess = () => res(r.result); r.onerror = () => res(0); }); } catch { return 0; }
 }
 
+// Phones take no booth photos, so their reel shows the photo hunt pictures saved on that phone.
+async function huntShots() {
+  try {
+    const d = await new Promise((res, rej) => {
+      const r = indexedDB.open('phran-hunt', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('photos');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return await new Promise((res) => {
+      const r = d.transaction('photos').objectStore('photos').getAll();
+      r.onsuccess = () => res((r.result || []).filter(Boolean)); r.onerror = () => res([]);
+    });
+  } catch { return []; }
+}
+
 let reelUrls = [];
 async function buildHome() {
-  const shots = await recentShots(12);
-  const n = await shotCount();
+  const phoneHome = document.body.classList.contains('phone');
+  const shots = phoneHome ? await huntShots() : await recentShots(12);
+  const n = phoneHome ? shots.length : await shotCount();
   reelUrls.forEach((u) => URL.revokeObjectURL(u));
   reelUrls = shots.map((b) => URL.createObjectURL(b));
   const useReel = reelUrls.length >= 3;
@@ -94,9 +110,10 @@ async function buildHome() {
     document.querySelector('.lane.r').innerHTML = lane(b.length ? b : a);
   }
   const phone = document.body.classList.contains('phone');
-  $('#lead-eyebrow').textContent = useReel && !phone ? 'From the gallery' : 'A Phran Clan Christmas 2026';
-  $('#lead-sub').textContent = phone ? 'Print photos from your phone on the SELPHY.'
-    : useReel ? `${n} photos so far` : 'Take four, print your favourites.';
+  // same layout on both: the reel and "From the gallery" once there are photos, the cover card before that
+  $('#lead-eyebrow').textContent = useReel ? (phone ? 'From your photo hunt' : 'From the gallery') : 'A Phran Clan Christmas 2026';
+  $('#lead-sub').textContent = useReel ? `${n} photos so far`
+    : phone ? 'Print photos from your phone on the SELPHY.' : 'Take four, print your favourites.';
   $('#shots-count').textContent = 'ready';
 }
 
@@ -480,7 +497,7 @@ document.addEventListener('click', (e) => {
     choose: () => { stopCamera(); openSelect(booth.shots.slice(), 'booth'); },
     'select-back': goHome,
     redo: () => { if (S.source === 'booth') openWarm(); else if (S.source === 'gallery') openGallery(); else pickFiles(); },
-    gallery: openGallery,
+    gallery: () => (document.body.classList.contains('phone') ? (location.href = 'hunt.html') : openGallery()),
     'gal-go': galGo,
     print: () => doPrint(),
   })[a.dataset.act]?.();

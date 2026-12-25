@@ -76,6 +76,8 @@ img { display: block; }
 .phone-only { display: none; }
 body.phone .phone-only { display: flex; }
 body.phone .ipad-only { display: none; }
+/* phone home rows: one line each, like the iPad */
+body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 .reel { cursor: pointer; }
 
 /* ---------- Gallery ---------- */

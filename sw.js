@@ -1,6 +1,6 @@
 // Keeps the app working with no internet once it has been opened (iPad Home Screen app).
 // Bump VERSION whenever you change any file, so devices pick up the new copy.
-const VERSION = 'phran-2026-35';
+const VERSION = 'phran-2026-36';
 const FILES = ['./', 'index.html', 'hunt.html', 'app.js', 'hunt.js', 'print.js', 'printing.js', 'render.js',
   'styles.css', 'favicon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
