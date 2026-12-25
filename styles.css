@@ -69,6 +69,15 @@ img { display: block; }
 /* 20 px between the photo reel and "From the gallery" */
 .reel:not(.hidden) ~ .home-low { margin-top: 20px; }
 .home-low .lead { display: flex; flex-direction: column; gap: 8px; }
+/* lead text on the left, the photo hunt QR code on the right with a hand-drawn "scan me!" */
+.leadrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.huntqr { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.huntqr .qrbox { width: 132px; height: 132px; padding: 6px; background: #fff; box-shadow: 0 0 0 1px var(--rule); }
+.huntqr .qrbox svg { display: block; width: 100%; height: 100%; }
+.huntqr .qcap { font: 11px var(--mono); color: var(--muted); }
+.huntqr .scan { position: absolute; right: calc(100% + 54px); top: -14px; font: 700 30px/1 var(--hand); color: var(--accent); transform: rotate(-6deg); white-space: nowrap; }
+.huntqr .scanarrow { position: absolute; right: calc(100% + 2px); top: -2px; width: 60px; height: 45px; color: var(--accent); }
+body.phone .huntqr { display: none; }
 .home-low .status { margin-top: 12px; } /* 28 px gap + 12 = 40 px between the buttons and the SELPHY row */
 .eyebrow { font: 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .lead .sub { font-size: 17px; color: var(--soft); }
