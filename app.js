@@ -470,14 +470,23 @@ async function passHash(code) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('phran-gallery:' + code));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+// With photos chosen, the button deletes just those; with none, it clears the whole gallery. Both need the passcode.
+let pcDelete = [];
 function openPasscode() {
+  pcDelete = G.picks.map((i) => G.items[i]?.key).filter((k) => k !== undefined);
+  const n = pcDelete.length;
+  $('#pc-title').textContent = n ? `Delete ${n} photo${n > 1 ? 's' : ''}?` : 'Clear the gallery?';
+  $('.pc-go').textContent = n ? `Delete photo${n > 1 ? 's' : ''}` : 'Clear gallery';
   $('#pc-input').value = '';
-  $('#pc-hint').textContent = 'Enter the passcode to clear the gallery';
+  $('#pc-hint').textContent = n ? `Enter the passcode to delete the selected photo${n > 1 ? 's' : ''}` : 'Enter the passcode to clear the gallery';
   $('#pc-hint').classList.remove('bad');
   $('#passcode').classList.remove('hidden');
   setTimeout(() => $('#pc-input').focus(), 50);
 }
 function closePasscode() { $('#pc-input').blur(); $('#passcode').classList.add('hidden'); }
+async function deleteShots(keys) {
+  try { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); const st = tx.objectStore('shots'); keys.forEach((k) => st.delete(k)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {}
+}
 async function clearGallery() {
   try { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); tx.objectStore('shots').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {}
 }
@@ -486,8 +495,14 @@ $('#pc-form').addEventListener('submit', async (e) => {
   const code = $('#pc-input').value.trim();
   if (code && (await passHash(code)) === RESET_HASH) {
     closePasscode();
-    await clearGallery();
-    toast('Gallery cleared');
+    if (pcDelete.length) {
+      const n = pcDelete.length;
+      await deleteShots(pcDelete);
+      toast(`Deleted ${n} photo${n > 1 ? 's' : ''}`);
+    } else {
+      await clearGallery();
+      toast('Gallery cleared');
+    }
     openGallery();
   } else {
     const card = $('.pc-card');
@@ -501,7 +516,7 @@ $('#pc-form').addEventListener('submit', async (e) => {
 async function openGallery() {
   G.items.forEach((it) => URL.revokeObjectURL(it.url));
   const entries = await recentEntries(200);
-  G.items = entries.map((e) => ({ blob: e.blob, url: URL.createObjectURL(e.blob) }));
+  G.items = entries.map((e) => ({ key: e.key, blob: e.blob, url: URL.createObjectURL(e.blob) }));
   G.picks = [];
   $('#gal-count').textContent = G.items.length ? `${G.items.length} photo${G.items.length === 1 ? '' : 's'}` : '';
   $('#gal-empty').classList.toggle('hidden', G.items.length > 0);
@@ -526,6 +541,10 @@ function renderGallery() {
   $('#gal-title').textContent = k ? `${k} photo${k > 1 ? 's' : ''} chosen` : 'Choose photos';
   $('#gal-hint').textContent = `${k} of 4 · then choose how to print`;
   $('#gal-go').disabled = !k;
+  // the button next to the count: Delete when photos are chosen, Reset when none are
+  const rb = $('.galreset');
+  rb.textContent = k ? 'Delete' : 'Reset';
+  rb.classList.toggle('del', k > 0);
 }
 function galPick(i) {
   const at = G.picks.indexOf(i);

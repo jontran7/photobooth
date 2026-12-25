@@ -360,3 +360,4 @@ body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px
 /* small doodle confetti in the side margins (choose photos, gallery); fixed, so it stays put while the screen scrolls */
 .confetti { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .confetti .cf { position: absolute; }
+.galreset.del { color: #9b1c1c; }
