@@ -37,8 +37,13 @@
     .hrow .tx b { font-weight: 400; font-size: clamp(14px, 1.9dvh, 15px); line-height: 1.2; }
     .hrow .tx span { font: 11px var(--mono); color: var(--muted); }
     .hrow.found .tx span { color: var(--accent); }
-    .pv { position: relative; height: clamp(200px, calc(100dvh - 392px - var(--safe-t) - var(--safe-b)), 396px); aspect-ratio: 264 / 396; container-type: size; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); margin: 12px auto 0; flex: none; }
-    .cell { position: absolute; left: 5.33%; width: 89.33%; height: 40.73%; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 12px var(--mono); color: var(--faint); transition: box-shadow .2s, border-color .2s; }
+    .sheets { --pvh: clamp(220px, calc(100dvh - 330px - var(--safe-t) - var(--safe-b)), 470px); display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; flex: none; padding: 14px calc(50% - var(--pvh) * 264 / 396 / 2) 26px; }
+    .sheets::-webkit-scrollbar { display: none; }
+    .pv { position: relative; height: var(--pvh); aspect-ratio: 264 / 396; container-type: size; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); flex: none; scroll-snap-align: center; }
+    .sheetnav { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; }
+    .dots { display: flex; gap: 6px; } .dots i { width: 7px; height: 7px; border-radius: 50%; background: #cfccc4; transition: background .2s; } .dots i.on { background: var(--accent); }
+    .hint3 { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+    .cell { position: absolute; left: 5.33%; width: 89.33%; height: 40.73%; box-sizing: border-box; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 11px var(--mono); color: var(--faint); }
     .cell.c0 { top: 2.92%; } .cell.c1 { top: 47.94%; }
     .pcap { position: absolute; left: 0; right: 0; top: 92.1%; text-align: center; pointer-events: none; line-height: 1; }
     .pcap b { display: block; font: 400 3.43cqh 'Inter', sans-serif; color: var(--ink, #121214); }
@@ -72,7 +77,7 @@
   <section id="screen-start" class="screen active"><div class="col">
     <div class="toplinks"><span class="tag">Photo hunt</span><span>Christmas 2026</span></div>
     <h1 class="big">Photo scavenger hunt</h1>
-    <p class="intro">Find all eight. Then print your two favourites together on one 4×6 for your slipcase.</p>
+    <p class="intro">Take all 8 photos then find Jonathan to claim the reward</p>
     <ol id="plist" class="plist"></ol>
     <div class="spacer"></div>
     <button class="cta" data-go="list"><span id="start-label">Start the hunt</span><span>→</span></button>
@@ -89,20 +94,19 @@
     <button class="cta" id="to-print" data-go="print" disabled><span id="to-print-label">Find 2 more to print</span><span>→</span></button>
   </div></section>
 
-  <!-- H3 · Print your favourites -->
+  <!-- H3 · Print the hunt: all 8 photos on four two-photo sheets, in hunt order -->
   <section id="screen-print" class="screen"><div class="col" style="padding-left:0;padding-right:0">
     <div style="padding:0 24px"><div class="toplinks"><button data-go="list">← Hunt</button><span>Photo hunt</span></div>
-    <h1 class="mid" style="font-size:28px;margin-top:6px">Print your favourites</h1></div>
-    <div class="pv"><button class="cell c0" data-cell="0"></button><button class="cell c1" data-cell="1"></button><div class="pcap"><b>A Phran Clan Christmas</b><i id="pcap-date"></i></div></div>
+    <h1 class="mid" style="font-size:28px;margin-top:6px">Print your scavenger hunt</h1></div>
+    <div id="sheets" class="sheets"></div>
     <div style="padding:0 24px">
-      <div class="hintrow"><div><b id="h3-title">Choose photo 1</b><span id="h3-hint">tap one of your hunt photos</span></div><button class="rm" data-act="remove" id="rm" style="visibility:hidden">Remove</button></div>
-      <div class="trayhead"><span>Your hunt photos</span><span id="found-label">0 of 8 found</span></div>
-      <div id="tray" class="tray"></div>
+      <div class="sheetnav"><span id="sheet-label">Sheet 1 of 4</span><span id="dots" class="dots"></span></div>
+      <span class="mono hint3" id="h3-hint">Family + Selfie with two</span>
     </div>
     <div class="spacer"></div>
     <div style="padding:0 24px">
       <div class="ready"><span class="dot"></span><span>SELPHY · AirPrint</span></div>
-      <button class="cta" style="margin-top:6px" id="print-btn" data-act="print" disabled><span id="print-label">Fill 2 more</span><span>→</span></button>
+      <button class="cta" style="margin-top:6px" id="print-btn" data-act="print" disabled><span id="print-label">Find 8 more to print</span><span>→</span></button>
     </div>
   </div></section>
 

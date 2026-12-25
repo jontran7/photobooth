@@ -11,7 +11,8 @@ const PASS = 8000;              // one colour pass (yellow, magenta, cyan)
 const GAP = 1500;               // the paper rests while the next colour gets ready
 const STEP = PASS + GAP;
 const GLOSS = 10000;            // the gloss pass, then the print slides out
-const P = 1200 + 3 * STEP + GLOSS + 1500; // ms per print
+const FEED = 4300;              // a blank sheet slides into the tray, then gets pulled up into the printer
+const P = FEED + 1200 + 3 * STEP + GLOSS + 1500; // ms per print
 
 export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to home', secs = 10 }) {
   let timers = [], tick = null;
@@ -61,8 +62,24 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
   setPass(0);
   for (let j = 0; j < total; j++) {
     const base = DELAY + j * P;
-    at(base - 1200, () => {
+    const feed = base - 1200 - FEED;
+    // a blank sheet slides up into the paper tray from below...
+    at(feed, () => {
       fillSheet(live, urls[j]);
+      live.style.animation = 'none';
+      live.style.transition = 'none';
+      live.style.opacity = 0;
+      live.style.transform = 'translateY(60px)';
+      void live.offsetWidth; // apply the start position before it moves
+      live.style.transition = 'opacity .4s ease, transform 1.1s cubic-bezier(.2,.7,.3,1)';
+      live.style.opacity = 1;
+      live.style.transform = 'translateY(-150px)';
+    });
+    // ...the rollers grab it with a small nudge...
+    at(feed + 1900, () => { live.style.transition = 'transform .5s ease-out'; live.style.transform = 'translateY(-185px)'; });
+    // ...and pull it all the way in
+    at(feed + 2700, () => { live.style.transition = 'transform 1.4s cubic-bezier(.5,0,.75,0)'; live.style.transform = 'translateY(-330px)'; });
+    at(base - 1200, () => {
       live.style.animation = 'none';
       live.style.transition = 'transform 1s cubic-bezier(.2,.7,.3,1)';
       live.style.transform = 'translateY(-300px)';

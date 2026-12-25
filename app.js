@@ -481,5 +481,15 @@ function setDevice() { document.body.classList.toggle('phone', location.hash ===
 setDevice();
 addEventListener('hashchange', () => { setDevice(); buildHome(); });
 buildHome();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Offline copy. updateViaCache 'none' makes Safari check for a new sw.js on every load instead of
+// trusting its own cache; when a newer version takes over, reload once so it shows straight away
+// (only from the start screen, so nobody is interrupted mid-way).
+if ('serviceWorker' in navigator) {
+  const hadOne = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadOne && !reloaded && document.querySelector('#screen-home')?.classList.contains('active')) { reloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+}
 window.__booth = { S, renderSelect, openSelect };
