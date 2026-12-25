@@ -47,10 +47,11 @@ export const LAYOUTS = {
 
   // Four photos down a 2 x 6 strip, printed twice side by side, to cut apart.
   strip: { need: 4, draw(ctx, p) {
-    const half = W / 2, sx = 52, pw = half - 2 * sx, ph = pw * 0.75, top = 48, g = 18;
+    // photos are PHOTO_RATIO, like the camera; the caption stays at the foot of each strip
+    const half = W / 2, sx = 52, pw = half - 2 * sx, ph = pw / PHOTO_RATIO, top = 48, g = 18;
     for (const ox of [0, half]) {
       p.forEach((img, i) => cover(ctx, img, ox + sx, top + i * (ph + g), pw, ph, 0.45));
-      const ty = top + 4 * ph + 3 * g; // about 0.6 in left below the photos
+      const ty = H - 186.5;
       const title = 'A Phran Clan Christmas 2026';
       let fs = 40;
       ctx.font = `300 ${fs}px ${SANS}`;
@@ -72,13 +73,13 @@ export const LAYOUTS = {
   twoup: { need: 2, draw(ctx, p) {
     const m = 63, pw = W - 2 * m, ph = 712;
     p.forEach((img, i) => cover(ctx, img, m, m + i * (ph + m), pw, ph, 0.45));
-    // caption: title cap height ~30.5 px, 24 px gap, date cap height ~16.4 px
+    // caption: title cap height ~34.9 px, 24 px gap (8 px on the 100 px/in board), date cap height ~21.9 px
     const capTop = m + 2 * ph + 2 * m;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = INK; ctx.font = `300 42px ${SANS}`;
-    ctx.fillText('A Phran Clan Christmas', W / 2, capTop + 30.5);
-    ctx.fillStyle = MUTED; ctx.font = `400 22.5px ${MONO}`;
-    ctx.fillText(dateText(), W / 2, capTop + 30.5 + 24 + 16.4);
+    ctx.fillStyle = INK; ctx.font = `300 48px ${SANS}`;
+    ctx.fillText('A Phran Clan Christmas', W / 2, capTop + 34.9);
+    ctx.fillStyle = MUTED; ctx.font = `400 30px ${MONO}`;
+    ctx.fillText(dateText(), W / 2, capTop + 34.9 + 24 + 21.9);
   } },
 };
 
