@@ -1,6 +1,7 @@
 import { renderPrint } from './render.js';
 import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
+import { mountConfetti } from './doodles.js';
 
 const PROMPTS = [
   ['A photo of your family', 'Family'],
@@ -13,6 +14,8 @@ const PROMPTS = [
   ['A photo of someone with a present', 'Present'],
 ];
 const N = PROMPTS.length;
+// a doodle for each prompt, shown in its empty photo box until the photo is added
+const DOODLE = ['wreath', 'festive-camera', 'hot-cocoa', 'christmas-tree', 'gingerbread-man', 'snowman', 'stocking', 'gift'];
 const MAX_EDGE = 1800;
 const CAM = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 
@@ -82,7 +85,7 @@ function renderList() {
   $('#hl').innerHTML = PROMPTS.map(([t], i) => {
     const p = photos[i];
     return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
-      <span class="thumb" style="${p ? `background-image:url('${p.url}')` : ''}">${CAM}</span>
+      <span class="thumb" style="${p ? `background-image:url('${p.url}')` : ''}"><img class="hd" src="doodles/${DOODLE[i]}.svg" alt=""></span>
       <span class="tx"><b>${esc(t)}</b><span>${p ? 'found - tap to redo' : 'add a photo'}</span></span>
     </button>`;
   }).join('');
@@ -203,3 +206,6 @@ if ('serviceWorker' in navigator) {
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 }
+
+// a few small doodles in the margins of the checklist and the print preview
+mountConfetti([[$('#screen-list'), 23], [$('#screen-print'), 29]]);

@@ -37,6 +37,9 @@
     .thumb { flex: none; position: relative; width: clamp(44px, 6.6dvh, 56px); aspect-ratio: 1055 / 712; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
     .hrow.found .thumb { border: 0; animation: pop .35s ease-out both; }
     .hrow.found .thumb svg { display: none; }
+    .thumb .hd { width: 78%; height: 78%; object-fit: contain; transform: rotate(-6deg); }
+    .hrow:nth-child(even) .thumb .hd { transform: rotate(7deg); }
+    .hrow.found .thumb .hd { display: none; }
     @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
     .hrow .tx { display: flex; flex-direction: column; gap: 2px; }
     .hrow .tx b { font-weight: 400; font-size: clamp(14px, 1.9dvh, 15px); line-height: 1.2; }
