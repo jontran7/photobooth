@@ -93,13 +93,25 @@ async function huntShots() {
   } catch { return []; }
 }
 
+// Small copies for the reel: full-size photos (up to 2000 px) used as backgrounds 30+ times over made
+// Safari drop decoded images while the reel scrolled, so photos blinked in and out.
+async function toThumb(blob, h = 560) {
+  try {
+    const url = URL.createObjectURL(blob); const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, h / img.naturalHeight), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    return await new Promise((r) => c.toBlob((b) => r(b || blob), 'image/jpeg', 0.85));
+  } catch { return blob; }
+}
+
 let reelUrls = [];
 async function buildHome() {
   const phoneHome = document.body.classList.contains('phone');
   const shots = phoneHome ? await huntShots() : await recentShots(12);
   const n = phoneHome ? shots.length : await shotCount();
   reelUrls.forEach((u) => URL.revokeObjectURL(u));
-  reelUrls = shots.map((b) => URL.createObjectURL(b));
+  reelUrls = (await Promise.all(shots.map((b) => toThumb(b)))).map((b) => URL.createObjectURL(b));
   const useReel = reelUrls.length >= 3;
   // phones never show the striped cover: before there are photos, the reel runs with empty frames
   const emptyReel = !useReel && phoneHome;
@@ -108,7 +120,12 @@ async function buildHome() {
   const tilt = (i) => [-1.5, 1, 0, 1.5, -1, 0.5][i % 6];
   if (useReel) {
     const a = reelUrls.filter((_, i) => i % 2 === 0), b = reelUrls.filter((_, i) => i % 2 === 1);
-    const lane = (list) => [...list, ...list, ...list].map((u, i) => `<div class="ph" style="background-image:url('${u}');transform:rotate(${tilt(i)}deg)"></div>`).join('');
+    // the lane is exactly two identical halves, so sliding it by half (-50%) loops with no jump
+    const lane = (list) => {
+      let half = [...list]; while (half.length < 6) half = half.concat(list);
+      const html = half.map((u, i) => `<div class="ph" style="background-image:url('${u}');transform:rotate(${tilt(i)}deg)"></div>`).join('');
+      return html + html;
+    };
     document.querySelector('.lane.l').innerHTML = lane(a);
     document.querySelector('.lane.r').innerHTML = lane(b.length ? b : a);
   } else if (emptyReel) {
