@@ -14,6 +14,7 @@ const S = {
   picks: { single: [], grid: [], strip: [], twoup: [] },
   blobs: null,       // finished prints, ready before Print is tapped
   timer: 3,
+  zoom: 1,          // viewfinder zoom: 1, 1.5 or 2
 };
 
 // ---------- Screens ----------
@@ -93,6 +94,38 @@ async function buildHome() {
 }
 
 // ---------- Camera ----------
+// Sizes a camera video so it covers the 4:3 viewfinder edge to edge (centred, no bars), using the
+// stream's real size, then zooms in by S.zoom. 1x shows the camera's whole view inside the frame.
+// The iPad's front camera has one lens, so the zoom is digital unless Safari offers optical zoom.
+function fitVideo(v) {
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const frame = (v.id === 'warm-video' ? v.parentElement : $('#booth-frame')).getBoundingClientRect();
+  const parent = v.parentElement.getBoundingClientRect();
+  if (!vw || !vh || !frame.width || !frame.height) return;
+  const z = nativeZoom ? 1 : S.zoom;
+  const s = Math.max(frame.width / vw, frame.height / vh) * z;
+  const w = Math.ceil(vw * s) + 2, h = Math.ceil(vh * s) + 2; // +2 px hides any hairline at the edges
+  const cx = frame.left + frame.width / 2 - parent.left, cy = frame.top + frame.height / 2 - parent.top;
+  Object.assign(v.style, { width: w + 'px', height: h + 'px', left: cx - w / 2 + 'px', top: cy - h / 2 + 'px' });
+}
+let nativeZoom = null; // { min, max } when the camera can zoom itself
+async function setZoom(z) {
+  S.zoom = z;
+  document.querySelectorAll('[data-zoom]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.zoom) === z));
+  const track = stream && stream.getVideoTracks()[0];
+  if (nativeZoom && track) {
+    try { await track.applyConstraints({ advanced: [{ zoom: Math.min(nativeZoom.max, Math.max(nativeZoom.min, nativeZoom.min * z)) }] }); }
+    catch { nativeZoom = null; }
+  }
+  fitAll();
+}
+const fitAll = () => { fitVideo($('#warm-video')); fitVideo($('#booth-video')); };
+for (const v of [$('#warm-video'), $('#booth-video')]) {
+  v.addEventListener('loadedmetadata', () => fitVideo(v));
+  v.addEventListener('resize', () => fitVideo(v)); // fires when the camera's size or rotation changes
+  v.addEventListener('playing', () => fitVideo(v));
+}
+addEventListener('resize', () => requestAnimationFrame(fitAll));
 let stream = null;
 async function startCamera() {
   stopCamera();
@@ -100,6 +133,11 @@ async function startCamera() {
   for (const v of [$('#warm-video'), $('#booth-video')]) { v.srcObject = stream; v.play().catch(() => {}); }
   const v = $('#warm-video');
   if (!v.videoWidth) await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }));
+  try {
+    const cap = stream.getVideoTracks()[0].getCapabilities?.();
+    nativeZoom = cap && cap.zoom && cap.zoom.max >= cap.zoom.min * 2 ? { min: cap.zoom.min, max: cap.zoom.max } : null;
+  } catch { nativeZoom = null; }
+  await setZoom(S.zoom);
 }
 function stopCamera() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -148,6 +186,9 @@ async function runBooth() {
   booth.shots = [];
   $('#bacts').classList.add('hidden');
   show('booth');
+  const bv = $('#booth-video');
+  bv.play().catch(() => {});
+  requestAnimationFrame(() => fitVideo(bv));
   thumbs(0, 0);
   await sleep(600);
   for (let i = 0; i < SHOTS; i++) {
@@ -174,12 +215,11 @@ async function runBooth() {
 // Grabs exactly what is inside the 4:3 frame, mirrored like the preview.
 async function capture() {
   const v = $('#booth-video');
-  const vw = v.videoWidth, vh = v.videoHeight, W = innerWidth, H = innerHeight;
-  const f = $('#booth-frame').getBoundingClientRect();
-  const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
-  // the video is mirrored on screen, so mirror the frame's x position back into video pixels
-  const fxScreen = W - f.right;
-  let sx = (fxScreen - ox) / s, sy = (f.top - oy) / s, sw = f.width / s, sh = f.height / s;
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const r = v.getBoundingClientRect(), f = $('#booth-frame').getBoundingClientRect();
+  const s = r.width / vw;
+  // the video is mirrored on screen, so measure the frame from the video's right edge
+  let sx = (r.right - f.right) / s, sy = (f.top - r.top) / s, sw = f.width / s, sh = f.height / s;
   sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(sw, vw - sx); sh = Math.min(sh, vh - sy);
   const k = Math.min(1, MAX_EDGE / sw);
   const c = document.createElement('canvas');
@@ -329,6 +369,8 @@ function pickFiles() { const f = $('#file'); f.value = ''; f.click(); }
 document.addEventListener('click', (e) => {
   const pk = e.target.closest('[data-pick]');
   if (pk) return pick(Number(pk.dataset.pick));
+  const zm = e.target.closest('[data-zoom]');
+  if (zm) return setZoom(Number(zm.dataset.zoom));
   const md = e.target.closest('[data-mode]');
   if (md && !md.disabled) { S.mode = md.dataset.mode; S.blobs = null; renderSeq++; renderSelect(); return; }
   const a = e.target.closest('[data-act]');
