@@ -83,7 +83,7 @@ function renderList() {
     const p = photos[i];
     return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
       <span class="thumb" style="${p ? `background-image:url('${p.url}')` : ''}">${CAM}</span>
-      <span class="tx"><b>${esc(t)}</b><span>${p ? 'found · tap to retake' : 'take photo'}</span></span>
+      <span class="tx"><b>${esc(t)}</b><span>${p ? 'found - tap to redo' : 'add a photo'}</span></span>
     </button>`;
   }).join('');
 }
