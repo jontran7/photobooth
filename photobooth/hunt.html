@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1714">
+  <title>Photo scavenger hunt</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Photo hunt">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: calc(20px + var(--safe-t)) 18px calc(110px + var(--safe-b)); }
+    .hunt-start { justify-content: center; }
+    .hunt-start .wrap { padding-bottom: calc(32px + var(--safe-b)); display: grid; gap: 18px; }
+    .hunt-start h1 { font-size: 40px; line-height: 1.05; margin: 0; }
+    .hunt-start p { margin: 0; color: var(--muted); font-size: 17px; }
+    .eyebrow { margin: 0 0 6px; color: var(--accent); font-weight: 700; font-size: 14px; }
+    .bar2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .bar2 h2 { margin: 0; font-size: 24px; }
+    .count { color: var(--muted); font-size: 15px; white-space: nowrap; }
+    .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
+    .progress i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+    .list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); text-align: left; min-height: 58px; }
+    .row .th { width: 56px; height: 42px; border-radius: 8px; flex: none; background: var(--bg) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-weight: 700; font-size: 15px; }
+    .row .tx { flex: 1; font-size: 16px; line-height: 1.3; }
+    .row .st { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; font-size: 15px; }
+    .row.done .st { background: #2fa84f; border-color: #2fa84f; }
+    .row.done .tx small { display: block; color: var(--muted); font-size: 13px; }
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(12px + var(--safe-b)); background: linear-gradient(transparent, var(--bg) 30%); display: flex; justify-content: center; }
+    .dock .btn { width: 100%; max-width: 524px; }
+    .note { color: var(--muted); font-size: 14px; text-align: center; margin: 14px 0 0; }
+    .preview { display: grid; place-items: center; margin: 4px 0 14px; }
+    .preview canvas { width: min(64vw, 300px); height: auto; aspect-ratio: 1181 / 1748; background: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+    .tray { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .pick { position: relative; padding: 0; border: 2px solid transparent; border-radius: 10px; background: var(--card); overflow: hidden; }
+    .pick img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+    .pick span { display: block; font-size: 12px; padding: 4px 4px 5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pick b { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; display: none; place-items: center; }
+    .pick.on { border-color: var(--accent); }
+    .pick.on b { display: grid; }
+    .pick.dim { opacity: .45; }
+    .hint { color: var(--muted); font-size: 14px; margin: 0 0 10px; text-align: center; }
+    .done-img { width: min(70vw, 320px); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+    .back { margin-bottom: 6px; }
+    .reset { display: block; margin: 18px auto 0; }
+  </style>
+</head>
+<body>
+  <!-- H1 · Start -->
+  <section id="screen-start" class="screen hunt-start active">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">A Phran Clan Christmas 2026</p>
+        <h1>Photo scavenger hunt</h1>
+      </div>
+      <p>Find all 8 shots on the list, then print your two favourites on one 4&times;6.</p>
+      <button id="start-btn" class="btn primary" data-go="list">Start the hunt</button>
+      <a class="link small" href="index.html">&lsaquo; Photo booth</a>
+    </div>
+  </section>
+
+  <!-- H2 · List -->
+  <section id="screen-list" class="screen">
+    <div class="wrap">
+      <div class="bar2"><h2>The list</h2><span id="count" class="count">0 of 8 found</span></div>
+      <div class="progress"><i id="bar"></i></div>
+      <ul id="list" class="list"></ul>
+      <p class="note">Tap a line to take or choose its photo. Tap again to redo it.</p>
+      <button class="link small reset" data-act="reset">Start over</button>
+    </div>
+    <div class="dock"><button id="to-print" class="btn primary" data-go="print" disabled>Pick 2 to print</button></div>
+  </section>
+
+  <!-- H3 · Pick two and print -->
+  <section id="screen-print" class="screen">
+    <div class="wrap">
+      <button class="link back" data-go="list">&lsaquo; The list</button>
+      <div class="preview"><canvas id="pv" width="590" height="874"></canvas></div>
+      <p id="hint" class="hint">Pick 2 photos. The first goes on top.</p>
+      <div id="tray" class="tray"></div>
+    </div>
+    <div class="dock"><button id="print-btn" class="btn primary" data-act="make" disabled>Print</button></div>
+  </section>
+
+  <!-- Ready -->
+  <section id="screen-ready" class="screen status">
+    <div class="status-card">
+      <img id="ready-img" class="done-img" alt="Your 2-up print">
+      <h2>Ready to print</h2>
+      <p id="ready-text"></p>
+      <div class="status-actions">
+        <button class="btn primary" data-act="print">Print</button>
+        <button class="btn" data-go="print">Change photos</button>
+        <a id="save-link" class="link small" download="phran-clan-hunt.jpg">Save image</a>
+        <button class="link small" data-act="dialog">Use the print dialog instead</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input id="file" type="file" accept="image/*" hidden>
+  <script type="module" src="hunt.js"></script>
+</body>
+</html>
