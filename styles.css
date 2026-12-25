@@ -213,21 +213,23 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 /* ---------- Printing ---------- */
 #screen-printing { padding: calc(48px + var(--safe-t)) var(--pad) calc(48px + var(--safe-b)); display: none; }
 #screen-printing.active { display: grid; grid-template-rows: auto 1fr; gap: 8px; }
-.printer { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 20px; }
-.pbox { width: 320px; height: 96px; background: #ebe9e3; border: 1px solid var(--rule); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; position: relative; z-index: 2; }
-.pbox .slot { width: 236px; height: 6px; background: var(--ink); }
-.pbox .light { position: absolute; right: 16px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.printer { --pw: 330px; position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 20px; }
+/* the printer is the hand-drawn illustration (doodles/printer.svg, 360 × 166, paper slot at y 132);
+   the box stops at the slot, so the sheet below comes out of it, and the drawing's front hangs below */
+.pbox { width: var(--pw); height: calc(var(--pw) * 0.3667); position: relative; z-index: 2; }
+.pbox .pillo { position: absolute; left: calc(var(--pw) * 0.022); top: 0; width: var(--pw); height: auto; pointer-events: none; }
+.pbox .slot { position: absolute; left: calc(var(--pw) * 0.13); top: calc(var(--pw) * 0.342); width: calc(var(--pw) * 0.739); height: calc(var(--pw) * 0.025); }
+.pbox .light { position: absolute; left: calc(var(--pw) * 0.875 - 5px); top: calc(var(--pw) * 0.2375 - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .pulse { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
-.pout { position: relative; z-index: 3; width: 400px; height: min(470px, 42vh); overflow: hidden; margin-top: -14px; }
-/* "Sent to printer": dots stream up from a little iPad into the printer */
-.printer .sending { position: absolute; left: 50%; top: 136px; width: 80px; height: 240px; margin-left: -40px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.pout { position: relative; z-index: 3; width: 400px; height: min(470px, 42vh); overflow: hidden; margin-top: 0; }
+/* "Sent to printer": dots stream up from a little phone into the printer */
+.printer .sending { position: absolute; left: 50%; top: calc(20px + var(--pw) * 0.46 + 16px); width: 80px; height: 240px; margin-left: -40px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
 .printer.is-sending .sending { opacity: 1; }
 .sending .sdot { position: absolute; left: 50%; bottom: 110px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); opacity: 0; animation: srise 1.8s cubic-bezier(.4,0,.6,1) infinite; }
 .sending .sdot:nth-child(2) { animation-delay: .3s; } .sending .sdot:nth-child(3) { animation-delay: .6s; } .sending .sdot:nth-child(4) { animation-delay: .9s; } .sending .sdot:nth-child(5) { animation-delay: 1.2s; } .sending .sdot:nth-child(6) { animation-delay: 1.5s; }
 @keyframes srise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(-120px); opacity: 0; } }
-.sending .sipad { position: absolute; left: 50%; bottom: 0; width: 74px; height: 98px; margin-left: -37px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper); }
-.sending .sipad::after { content: ''; position: absolute; left: 8px; right: 8px; top: 8px; bottom: 14px; background: #d8d4ca; }
+.sending .sphone { position: absolute; left: 50%; bottom: 0; width: 58px; height: auto; margin-left: -29px; }
 @keyframes lblink { 50% { opacity: .25; } }
 .printer.is-sending .pbox .light { animation: lblink .6s ease-in-out infinite; }
 /* paper loading: the printer hums, rings pulse out from it, a glow sweeps across the slot */
@@ -283,7 +285,7 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
   .go .lab { font-size: 24px; }
   .bthumbs { gap: 8px; }
   .bclose { left: 12px; } .btimer { right: 12px; }
-  .pbox { width: 250px; } .pbox .slot { width: 190px; }
+  .printer { --pw: 290px; }
   .pout { width: 300px; } .sheet { left: 42px; }
   .lookup { display: none; }
   #screen-home { padding-top: calc(36px + var(--safe-t)); }
@@ -311,7 +313,7 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
   .pnote { display: none; }
   .steps li { padding: 8px 0 !important; }
   .steps .nm { font-size: 17px; }
-  .pbox { height: 76px; }
+  .printer { --pw: 280px; }
 }
 .hintx b .tick { font: 500 17px var(--sans); color: var(--accent); margin-left: 8px; }
 /* gallery: Reset next to the photo count, and the passcode sheet */

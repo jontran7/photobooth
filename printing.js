@@ -19,8 +19,8 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
   const total = Math.max(1, urls.length);
   root.innerHTML = `
     <div class="printer" aria-hidden="true">
-      <div class="pbox"><span class="rings"><span class="ring"></span><span class="ring"></span></span><span class="slot"></span><span class="light pulse"></span></div>
-      <div class="sending"><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sipad"></span></div>
+      <div class="pbox"><img class="pillo" src="doodles/printer.svg" alt=""><span class="rings"><span class="ring"></span><span class="ring"></span></span><span class="slot"></span><span class="light pulse"></span></div>
+      <div class="sending"><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><img class="sphone" src="doodles/phone.svg" alt=""></div>
       <div class="pout"><div class="sheet live" style="transform:translateY(-330px)"></div></div>
     </div>
     <div style="display:flex;flex-direction:column">
