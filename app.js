@@ -311,18 +311,21 @@ function renderSelect() {
   }).join('');
   // hints and the Print button
   const k = picked.length;
-  let title = 'Choose how to print', hint = 'Then tap the photos to use', summary = 'Choose how to print';
+  let title = 'Choose how to print', hint = 'Then select which photos to print', summary = 'Choose how to print';
   if (S.mode === 'single') {
     title = k ? `${k} photo${k > 1 ? 's' : ''} to print` : 'Choose photos to print';
     hint = 'Tap each photo you want as its own 4×6';
     summary = k ? `${k} separate print${k > 1 ? 's' : ''}` : 'Choose at least 1 photo';
   } else if (S.mode) {
     const need = cfg.min;
-    title = k < need ? `Choose ${need} in order` : 'Order set';
-    hint = k < need ? `Tap photos in order · ${k} of ${need} placed` : 'Tap a photo to take it out and re-place it';
+    title = `Choose ${need} in order`;
+    hint = `${Math.min(k, need)} of ${need} selected`;
     summary = k < need ? `Choose ${need - k} more` : `1 print · ${cfg.name.toLowerCase()}`;
   }
-  $('#hint-title').textContent = title; $('#hint').textContent = hint; $('#summary').textContent = summary;
+  // once every photo is placed, a check mark goes next to "Choose X in order"
+  const done = S.mode && S.mode !== 'single' && k >= cfg.min;
+  $('#hint-title').innerHTML = (done ? '<span class="tick" aria-hidden="true">✓</span>' : '') + title;
+  $('#hint').textContent = hint; $('#summary').textContent = summary;
   requestAnimationFrame(fitSelect);
   const ready = S.mode && k >= cfg.min;
   $('#print-label').textContent = S.mode === 'single' && k > 1 ? `Print ${k}` : 'Print';

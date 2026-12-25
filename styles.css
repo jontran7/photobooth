@@ -266,3 +266,4 @@ body.phone .ipad-only { display: none; }
   .steps .nm { font-size: 17px; }
   .pbox { height: 76px; }
 }
+.hintx b .tick { font: 500 17px var(--sans); color: var(--accent); margin-right: 8px; }
