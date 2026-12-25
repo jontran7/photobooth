@@ -3,7 +3,12 @@
 // The real print goes out over AirPrint; this shows roughly what the SELPHY is doing.
 const PASSES = [['yellow', '#e0b300'], ['magenta', '#c8327a'], ['cyan', '#1593b8'], ['gloss coat', '#9a978f']];
 const BLOCKS = ['#fbfaf7', '#f5e7a1', '#efc0ab', '#cbc5c1', '#e4e1d9'];
-const P = 11300; // ms per print in the animation
+// Timed to feel like the real SELPHY: about 10 s before the paper moves,
+// then roughly 5 s for each of the yellow, magenta, cyan and gloss passes.
+const DELAY = 10000;            // from "Sent to printer" to the first pass
+const STEP = 5000;              // one colour pass
+const GLOSS = STEP + 1300;      // the gloss pass, then the print slides out
+const P = 1200 + 3 * STEP + GLOSS + 1500; // ms per print
 
 export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to home', secs = 10 }) {
   let timers = [], tick = null;
@@ -51,7 +56,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
   fillSheet(live, urls[0]);
   setPass(0);
   for (let j = 0; j < total; j++) {
-    const base = 3000 + j * P;
+    const base = DELAY + j * P;
     at(base - 1200, () => {
       fillSheet(live, urls[j]);
       live.style.animation = 'none';
@@ -60,17 +65,17 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
       setStep(2); setPass(0);
       root.querySelector('[data-job]').textContent = total > 1 ? `${j + 1} of ${total}` : '';
     });
-    at(base, () => { live.style.transition = 'none'; live.style.animation = 'pass 2s linear infinite'; setPass(1); ink(BLOCKS[1]); });
-    at(base + 2000, () => { setPass(2); ink(BLOCKS[2]); });
-    at(base + 4000, () => { setPass(3); ink(BLOCKS[3]); });
-    at(base + 6000, () => {
+    at(base, () => { live.style.transition = 'none'; live.style.animation = `pass ${STEP / 1000}s linear infinite`; setPass(1); ink(BLOCKS[1]); });
+    at(base + STEP, () => { setPass(2); ink(BLOCKS[2]); });
+    at(base + 2 * STEP, () => { setPass(3); ink(BLOCKS[3]); });
+    at(base + 3 * STEP, () => {
       setPass(4); ink(BLOCKS[4]);
-      live.style.animation = 'glossEject 3.3s linear forwards';
+      live.style.animation = `glossEject ${GLOSS / 1000}s linear forwards`;
       live.querySelector('.sheen').style.opacity = 1;
       const img = live.querySelector('img.final'); if (img) img.style.opacity = 1;
     });
-    at(base + 8000, () => { live.querySelector('.sheen').style.opacity = 0; });
-    at(base + 9300, () => {
+    at(base + 3 * STEP + GLOSS * 0.6, () => { live.querySelector('.sheen').style.opacity = 0; });
+    at(base + 3 * STEP + GLOSS + 300, () => {
       // drop this sheet on the pile
       const done = live.cloneNode(true);
       done.className = 'sheet landed';
