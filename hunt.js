@@ -1,4 +1,6 @@
-import { printBlob, printDialog, canShareFiles } from './print.js';
+import { renderPrint } from './render.js';
+import { printBlobs } from './print.js';
+import { mountPrinting } from './printing.js';
 
 const PROMPTS = [
   ['A photo of your family', 'Family'],
@@ -10,23 +12,23 @@ const PROMPTS = [
   ['A photo of someone wearing a santa hat', 'Santa hat'],
   ['A photo of someone with a present', 'Present'],
 ];
-// SELPHY 2-up template (framed): 1181 x 1748 px, 75 px border, 40 px gap, two 4:3 slots.
-const PRINT = { w: 1181, h: 1748, slots: [{ x: 75, y: 75, w: 1031, h: 779 }, { x: 75, y: 894, w: 1031, h: 779 }] };
+const N = PROMPTS.length;
 const MAX_EDGE = 1800;
+const CAM = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 
 const $ = (s) => document.querySelector(s);
-const photos = new Array(PROMPTS.length).fill(null); // { blob, url, img }
-let picks = [];
-let made = null; // { blob, url }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const photos = new Array(N).fill(null); // { blob, url, img }
+const P = { fills: [null, null], active: 0, sel: null, blob: null };
+let printing = null;
 
-// ---------- Storage: photos stay on this phone (IndexedDB) ----------
+// ---------- Storage: photos stay on this phone ----------
 let dbp;
 function db() {
   if (!dbp) dbp = new Promise((res, rej) => {
     const r = indexedDB.open('phran-hunt', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('photos');
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
   return dbp;
 }
@@ -34,200 +36,168 @@ async function store(mode, fn) {
   try {
     const d = await db();
     return await new Promise((res, rej) => {
-      const tx = d.transaction('photos', mode);
-      const req = fn(tx.objectStore('photos'));
-      tx.oncomplete = () => res(req && req.result);
-      tx.onerror = () => rej(tx.error);
+      const tx = d.transaction('photos', mode); const req = fn(tx.objectStore('photos'));
+      tx.oncomplete = () => res(req && req.result); tx.onerror = () => rej(tx.error);
     });
   } catch { return undefined; }
 }
-const save = (i, blob) => store('readwrite', (s) => s.put(blob, i));
+const save = (i, b) => store('readwrite', (s) => s.put(b, i));
 const load = (i) => store('readonly', (s) => s.get(i));
 const clearAll = () => store('readwrite', (s) => s.clear());
 
 // ---------- Helpers ----------
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + id));
-  window.scrollTo(0, 0);
-  if (id === 'print') renderTray();
+  if (id === 'print') renderPrintScreen();
 }
 let tt;
-function toast(msg, ms = 2800) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms);
-}
-async function toImage(blob) {
-  const url = URL.createObjectURL(blob);
-  const img = new Image();
-  img.src = url;
-  await img.decode(); // the browser applies the photo's rotation
-  return { img, url };
-}
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms); }
+async function toImage(blob) { const url = URL.createObjectURL(blob); const img = new Image(); img.src = url; await img.decode(); return { img, url }; }
 async function shrink(file) {
   const { img, url } = await toImage(file);
   const k = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-  const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(url);
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
 }
 const found = () => photos.filter(Boolean).length;
 
-// ---------- List ----------
+// ---------- H1 + H2 ----------
+$('#plist').innerHTML = PROMPTS.map(([t], i) => `<li class="rise" style="animation-delay:${0.1 + i * 0.06}s"><span class="mono">0${i + 1}</span><span>${esc(t)}</span></li>`).join('');
+
 function renderList() {
   const n = found();
-  $('#count').textContent = `${n} of ${PROMPTS.length} found`;
-  $('#bar').style.width = (n / PROMPTS.length * 100) + '%';
+  $('#list-title').textContent = n === N ? 'All eight found!' : 'Find them all';
+  $('#count').textContent = `${n} of ${N} found · tap a prompt to take its photo`;
+  $('#bar').style.width = (n / N * 100) + '%';
+  $('#start-label').textContent = n ? `Keep going · ${n} of ${N}` : 'Start the hunt';
   $('#to-print').disabled = n < 2;
-  $('#to-print').textContent = n < 2 ? 'Find 2 to print' : 'Pick 2 to print';
-  $('#start-btn').textContent = n ? `Keep going (${n} of ${PROMPTS.length})` : 'Start the hunt';
-  const ul = $('#list');
-  ul.textContent = '';
-  PROMPTS.forEach(([text], i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.className = 'row' + (photos[i] ? ' done' : '');
-    const th = document.createElement('span'); th.className = 'th';
-    if (photos[i]) th.style.backgroundImage = `url("${photos[i].url}")`; else th.textContent = i + 1;
-    const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = text;
-    if (photos[i]) { const sm = document.createElement('small'); sm.textContent = 'Found \u00b7 tap to redo'; tx.append(sm); }
-    const st = document.createElement('span'); st.className = 'st'; st.textContent = photos[i] ? '\u2713' : '';
-    b.append(th, tx, st);
-    b.addEventListener('click', () => pick(i));
-    li.append(b); ul.append(li);
-  });
+  $('#to-print-label').textContent = n >= 2 ? 'Print your two favourites' : `Find ${2 - n} more to print`;
+  $('#hl').innerHTML = PROMPTS.map(([t], i) => {
+    const p = photos[i];
+    return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}">
+      <span class="thumb" style="${p ? `background-image:url('${p.url}')` : ''}">${CAM}</span>
+      <span class="tx"><b>${esc(t)}</b><span>${p ? 'found · tap to retake' : 'take photo'}</span></span>
+    </button>`;
+  }).join('');
 }
 
 let target = -1;
-function pick(i) {
-  target = i;
-  const input = $('#file');
-  input.value = '';
-  input.click(); // iPhone offers Take Photo or Photo Library
-}
+function take(i) { target = i; const f = $('#file'); f.value = ''; f.click(); }
 $('#file').addEventListener('change', async (e) => {
-  const f = e.target.files[0];
-  if (!f || target < 0) return;
+  const f = e.target.files[0]; if (!f || target < 0) return;
   const i = target;
   try {
     const blob = await shrink(f);
     await save(i, blob);
     if (photos[i]) URL.revokeObjectURL(photos[i].url);
     photos[i] = { blob, ...(await toImage(blob)) };
+    P.blob = null;
     renderList();
     const n = found();
-    toast(n === PROMPTS.length ? 'All 8 found! Pick your 2 favourites to print.' : `Got it \u2013 ${n} of ${PROMPTS.length}`);
-  } catch {
-    toast("Couldn't open that photo. Try another one.");
-  }
+    toast(n === N ? 'All eight found! Print your two favourites.' : `Got it · ${n} of ${N}`);
+  } catch { toast('Couldn’t open that photo. Try another.'); }
 });
 
-// ---------- Pick two ----------
-function renderTray() {
-  picks = picks.filter((i) => photos[i]);
-  const tray = $('#tray');
-  tray.textContent = '';
-  PROMPTS.forEach(([, short], i) => {
-    if (!photos[i]) return;
-    const b = document.createElement('button');
-    const k = picks.indexOf(i);
-    b.className = 'pick' + (k >= 0 ? ' on' : '') + (k < 0 && picks.length >= 2 ? ' dim' : '');
-    const img = document.createElement('img'); img.src = photos[i].url; img.alt = short;
-    const s = document.createElement('span'); s.textContent = short;
-    const n = document.createElement('b'); n.textContent = k >= 0 ? k + 1 : '';
-    b.append(img, s, n);
-    b.addEventListener('click', () => {
-      const at = picks.indexOf(i);
-      if (at >= 0) picks.splice(at, 1);
-      else if (picks.length < 2) picks.push(i);
-      else { toast('Up to 2 \u00b7 deselect one first', 2200); return; }
-      renderTray();
-    });
-    tray.append(b);
-  });
-  $('#hint').textContent = picks.length === 2 ? 'Looks good! Tap Print.' : picks.length === 1 ? 'Pick 1 more for the bottom.' : 'Pick 2 photos. The first goes on top.';
-  $('#print-btn').disabled = picks.length !== 2;
-  drawPrint($('#pv'));
+// ---------- H3: pick two ----------
+function nextEmpty(f, from) { for (let k = 1; k <= f.length; k++) { const j = (from + k) % f.length; if (f[j] === null) return j; } return null; }
+function setFills(f, active, sel) {
+  P.fills = f; P.active = active; P.sel = sel; P.blob = null;
+  renderPrintScreen();
+}
+function tapCell(i) {
+  const f = P.fills.slice();
+  if (P.sel !== null && P.sel !== i) { const t = f[P.sel]; f[P.sel] = f[i]; f[i] = t; return setFills(f, f.includes(null) ? f.indexOf(null) : null, null); }
+  if (P.sel === i) return setFills(f, f.includes(null) ? f.indexOf(null) : null, null);
+  if (f[i] === null) return setFills(f, i, null);
+  return setFills(f, null, i);
+}
+function pickPhoto(p) {
+  let t = P.sel !== null ? P.sel : P.active;
+  if (t === null) t = P.fills.indexOf(null);
+  if (t === null || t < 0) { toast('Tap a spot first to replace it'); return; }
+  const f = P.fills.slice();
+  const was = f.indexOf(p);
+  if (was >= 0 && was !== t) f[was] = f[t];
+  f[t] = p;
+  setFills(f, nextEmpty(f, t), null);
 }
 
-// Draws the 2-up at any size: white paper, each photo centre-cropped to its 4:3 slot.
-function drawPrint(canvas) {
-  const k = canvas.width / PRINT.w;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  PRINT.slots.forEach((r, j) => {
-    const p = photos[picks[j]];
-    const x = r.x * k, y = r.y * k, w = r.w * k, h = r.h * k;
-    if (!p) {
-      ctx.fillStyle = '#eee8df'; ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#a99e93'; ctx.font = `600 ${Math.round(46 * k)}px -apple-system, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(j === 0 ? 'Top photo' : 'Bottom photo', x + w / 2, y + h / 2);
-      return;
-    }
-    const iw = p.img.naturalWidth, ih = p.img.naturalHeight;
-    const s = Math.max(w / iw, h / ih);
-    const dw = iw * s, dh = ih * s;
-    // Portrait photos: keep a little more of the top, where faces usually are.
-    const dy = dh > h ? (h - dh) * 0.4 : (h - dh) / 2;
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(p.img, x + (w - dw) / 2, y + dy, dw, dh);
-    ctx.restore();
+function renderPrintScreen() {
+  P.fills = P.fills.map((x) => (x !== null && photos[x] ? x : null));
+  if (P.active === null && P.sel === null && P.fills.includes(null)) P.active = P.fills.indexOf(null);
+  document.querySelectorAll('[data-cell]').forEach((el) => {
+    const i = Number(el.dataset.cell), p = P.fills[i];
+    el.className = `cell c${i}` + (p !== null ? ' full' : '') + (P.active === i && P.sel === null ? ' active' : '') + (P.sel === i ? ' sel' : '');
+    el.style.backgroundImage = p !== null ? `url('${photos[p].url}')` : 'none';
+    el.textContent = p !== null ? '' : `+ ${i + 1}`;
+    el.setAttribute('aria-label', p !== null ? `Spot ${i + 1}, ${PROMPTS[p][1]}` : `Spot ${i + 1}, empty`);
   });
+  const filled = P.fills.filter((x) => x !== null).length;
+  let title, hint;
+  if (P.sel !== null) { title = `Photo ${P.sel + 1} selected`; hint = 'tap a photo below to replace it, or the other spot to swap'; }
+  else if (P.active !== null) { title = `Choose photo ${P.active + 1}`; hint = `${filled} of 2 in · tap one of your hunt photos`; }
+  else { title = 'Both photos in'; hint = 'tap a photo to swap or replace it'; }
+  $('#h3-title').textContent = title; $('#h3-hint').textContent = hint;
+  $('#rm').style.visibility = P.sel !== null ? 'visible' : 'hidden';
+  $('#found-label').textContent = `${found()} of ${N} found`;
+  $('#tray').innerHTML = PROMPTS.map(([, short], i) => {
+    const p = photos[i]; if (!p) return '';
+    const at = []; P.fills.forEach((x, j) => { if (x === i) at.push(j + 1); });
+    return `<button class="tile" data-tile="${i}" style="background-image:url('${p.url}');opacity:${at.length ? 0.55 : 1}" aria-label="${esc(short)}">
+      ${at.length ? `<span class="bd">${at.join(' ')}</span>` : ''}<span class="nm">${esc(short)}</span></button>`;
+  }).join('');
+  const ready = filled === 2;
+  $('#print-label').textContent = ready ? (P.blob ? 'Print 1 sheet' : 'Getting it ready…') : `Fill ${2 - filled} more`;
+  $('#print-btn').disabled = !(ready && P.blob);
+  if (ready && !P.blob) prerender();
+}
+let seq = 0;
+async function prerender() {
+  const s = ++seq;
+  const blob = await renderPrint('twoup', P.fills.map((i) => photos[i].img));
+  if (s !== seq) return;
+  P.blob = blob;
+  $('#print-label').textContent = 'Print 1 sheet';
+  $('#print-btn').disabled = false;
 }
 
-async function make() {
-  if (picks.length !== 2) return;
-  const c = document.createElement('canvas'); c.width = PRINT.w; c.height = PRINT.h;
-  drawPrint(c);
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-  if (made) URL.revokeObjectURL(made.url);
-  made = { blob, url: URL.createObjectURL(blob) };
-  $('#ready-img').src = made.url;
-  $('#save-link').href = made.url;
-  $('#ready-text').textContent = canShareFiles()
-    ? 'Tap Print, choose Print in the menu, then pick the Canon SELPHY. You need to be on the house Wi-Fi.'
-    : 'Tap Print and pick the Canon SELPHY. Paper size: Postcard (4 \u00d7 6).';
-  show('ready');
+async function doPrint() {
+  if (!P.blob) return;
+  const blob = P.blob;
+  const r = await printBlobs([blob], 'phran-clan-hunt');
+  if (r === 'cancelled') return;
+  if (r === 'failed') { toast('Printing isn’t available here.'); return; }
+  const url = URL.createObjectURL(blob);
+  show('printing');
+  printing = mountPrinting($('#printing-root'), { urls: [url], homeLabel: 'Back to the hunt', onHome: () => { URL.revokeObjectURL(url); printing = null; show('list'); } });
 }
 
 // ---------- Wiring ----------
 document.addEventListener('click', async (e) => {
-  const go = e.target.closest('[data-go]');
-  if (go && !go.disabled) { show(go.dataset.go); return; }
-  const act = e.target.closest('[data-act]');
-  if (!act || act.disabled) return;
-  const a = act.dataset.act;
-  if (a === 'make') make();
-  if (a === 'print' && made) {
-    const r = await printBlob(made.blob, 'phran-clan-hunt.jpg');
-    if (r === 'failed') toast('Printing isn\u2019t available here. Save the image and print it from Photos.', 4000);
-  }
-  if (a === 'dialog' && made) printDialog(made.blob);
-  if (a === 'reset') {
-    const ok = await confirmReset(act);
-    if (!ok) return;
+  const tk = e.target.closest('[data-take]'); if (tk) return take(Number(tk.dataset.take));
+  const ce = e.target.closest('[data-cell]'); if (ce) return tapCell(Number(ce.dataset.cell));
+  const ti = e.target.closest('[data-tile]'); if (ti) return pickPhoto(Number(ti.dataset.tile));
+  const go = e.target.closest('[data-go]'); if (go && !go.disabled) { if (printing) { printing.stop(); printing = null; } return show(go.dataset.go); }
+  const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
+  if (a.dataset.act === 'print') doPrint();
+  if (a.dataset.act === 'remove' && P.sel !== null) { const f = P.fills.slice(); f[P.sel] = null; setFills(f, P.sel, null); }
+  if (a.dataset.act === 'reset') {
+    if (!a.dataset.armed) {
+      a.dataset.armed = '1'; a.textContent = 'Tap again to clear all 8 photos';
+      setTimeout(() => { delete a.dataset.armed; a.textContent = 'Start over'; }, 4000);
+      return;
+    }
+    delete a.dataset.armed; a.textContent = 'Start over';
     await clearAll();
     photos.forEach((p, i) => { if (p) URL.revokeObjectURL(p.url); photos[i] = null; });
-    picks = []; renderList(); toast('Cleared. Good luck!');
+    P.fills = [null, null]; P.active = 0; P.sel = null; P.blob = null;
+    renderList(); toast('Cleared. Good luck!');
   }
 });
-// A second tap confirms, since confirm() dialogs are easy to hit by accident.
-function confirmReset(btn) {
-  if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = 'Start over'; return Promise.resolve(true); }
-  btn.dataset.armed = '1'; btn.textContent = 'Tap again to clear all 8 photos';
-  setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Start over'; }, 4000);
-  return Promise.resolve(false);
-}
 
 (async () => {
-  for (let i = 0; i < PROMPTS.length; i++) {
-    const blob = await load(i);
-    if (blob) { try { photos[i] = { blob, ...(await toImage(blob)) }; } catch {} }
-  }
+  for (let i = 0; i < N; i++) { const b = await load(i); if (b) { try { photos[i] = { blob: b, ...(await toImage(b)) }; } catch {} } }
   renderList();
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

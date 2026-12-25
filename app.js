@@ -1,602 +1,349 @@
-import { LAYOUTS, FRAMES, FONTS, PRESETS, layoutById } from './layouts.js';
-import { renderPrint, hitSlot, slotGeometry } from './render.js';
-import { printBlob, printDialog, canShareFiles } from './print.js';
+import { renderPrint, LAYOUTS } from './render.js';
+import { printBlobs } from './print.js';
+import { mountPrinting } from './printing.js';
 
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => [...document.querySelectorAll(sel)];
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const $ = (s) => document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const MAX_PHOTO_EDGE = 2400; // keep memory in check on phones; still 2x the print resolution
+const SHOTS = 4;
+const MAX_EDGE = 2000;
 
-// ---------- State ----------
 const S = {
-  mode: 'booth',            // how the session started: 'booth' or 'upload'
-  layoutId: 'twoup',
-  photos: [],               // one per slot: { src, w, h, zoom, ox, oy, rot }
-  filter: 'original',
-  adj: { brightness: 0, contrast: 1, saturation: 1, warmth: 0 },
-  frame: 'white',
-  font: 'serif',
-  caption: '',
-  showDate: true,
-  copies: 1,
-  selected: -1,
-  lastPrint: null,          // { blob, url }
+  source: 'booth',   // 'booth' or 'upload'
+  photos: [],        // { img, url } in shot order
+  mode: null,        // 'single' | 'grid' | 'strip' | 'twoup'
+  picks: { single: [], grid: [], strip: [], twoup: [] },
+  blobs: null,       // finished prints, ready before Print is tapped
+  timer: 3,
 };
-const layout = () => layoutById(S.layoutId);
 
-// ---------- Screens & toast ----------
+// ---------- Screens ----------
+let printing = null;
 function show(id) {
-  $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${id}`));
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + id));
   document.body.dataset.screen = id;
-  if (id === 'editor') requestAnimationFrame(sizePreview);
+  document.querySelector('meta[name=theme-color]').content = id === 'booth' || (id === 'warm' && $('#screen-warm').classList.contains('ready')) ? '#0b0b0c' : '#f4f3ef';
 }
-let toastTimer;
+let tt;
 function toast(msg, ms = 2600) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms);
 }
 
-// ---------- Printer status ----------
-// There is no print server: each device prints over AirPrint, so just say how.
-function checkPrinter() {
-  const pill = $('#printer-pill');
-  pill.textContent = navigator.onLine === false ? 'Offline \u00b7 prints over AirPrint' : 'Prints over AirPrint to the SELPHY';
-  pill.dataset.state = 'ready';
+// ---------- Frame geometry (the 4:3 viewfinder, same spot on both camera screens) ----------
+function layoutFrame() {
+  const vw = innerWidth, vh = innerHeight;
+  const side = Math.max(16, vw * 0.086);
+  let fw = Math.min(vw - 2 * side, 760);
+  const top = Math.max(110, vh * 0.1675);
+  // leave room under the frame for thumbnails and buttons
+  const room = vh - top - 300;
+  if (fw * 0.75 > room) fw = room / 0.75;
+  const r = document.documentElement.style;
+  r.setProperty('--fw', fw + 'px'); r.setProperty('--fh', fw * 0.75 + 'px');
+  r.setProperty('--fx', (vw - fw) / 2 + 'px'); r.setProperty('--fy', top + 'px');
 }
+addEventListener('resize', layoutFrame);
+layoutFrame();
 
-// ---------- Photos ----------
-function newPhoto(src, w, h) {
-  return { src, w, h, zoom: 1, ox: 0, oy: 0, rot: 0 };
+// ---------- Local gallery: booth shots stay on this iPad (IndexedDB) ----------
+let dbp;
+function db() {
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('phran-booth', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('shots');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return dbp;
 }
-
-function toCanvas(source, sw, sh, mirror = false) {
-  const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(sw, sh));
-  const c = document.createElement('canvas');
-  c.width = Math.round(sw * scale);
-  c.height = Math.round(sh * scale);
-  const ctx = c.getContext('2d');
-  if (mirror) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, 0, 0, c.width, c.height);
-  return c;
+async function saveShot(blob) {
+  try { const d = await db(); d.transaction('shots', 'readwrite').objectStore('shots').put(blob, Date.now() + Math.random()); } catch {}
 }
-
-async function fileToPhoto(file) {
-  const url = URL.createObjectURL(file);
+async function recentShots(n = 12) {
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode(); // browsers apply the EXIF orientation for us
-    const c = toCanvas(img, img.naturalWidth, img.naturalHeight);
-    return newPhoto(c, c.width, c.height);
-  } finally {
-    URL.revokeObjectURL(url);
+    const d = await db();
+    return await new Promise((res) => {
+      const out = [];
+      const req = d.transaction('shots').objectStore('shots').openCursor(null, 'prev');
+      req.onsuccess = () => { const c = req.result; if (c && out.length < n) { out.push(c.value); c.continue(); } else res(out); };
+      req.onerror = () => res(out);
+    });
+  } catch { return []; }
+}
+async function shotCount() {
+  try { const d = await db(); return await new Promise((res) => { const r = d.transaction('shots').objectStore('shots').count(); r.onsuccess = () => res(r.result); r.onerror = () => res(0); }); } catch { return 0; }
+}
+
+let reelUrls = [];
+async function buildHome() {
+  const shots = await recentShots(12);
+  const n = await shotCount();
+  reelUrls.forEach((u) => URL.revokeObjectURL(u));
+  reelUrls = shots.map((b) => URL.createObjectURL(b));
+  const useReel = reelUrls.length >= 3;
+  $('#reel').classList.toggle('hidden', !useReel);
+  $('#cover').classList.toggle('hidden', useReel);
+  if (useReel) {
+    const a = reelUrls.filter((_, i) => i % 2 === 0), b = reelUrls.filter((_, i) => i % 2 === 1);
+    const lane = (list) => [...list, ...list, ...list].map((u, i) => `<div class="ph" style="background-image:url('${u}');transform:rotate(${[-1.5, 1, 0, 1.5, -1, 0.5][i % 6]}deg)"></div>`).join('');
+    document.querySelector('.lane.l').innerHTML = lane(a);
+    document.querySelector('.lane.r').innerHTML = lane(b.length ? b : a);
   }
+  $('#lead-sub').textContent = n ? `${n} photo${n === 1 ? '' : 's'} so far · take four, print your favourites` : 'Take four, print your favourites.';
+  $('#shots-count').textContent = 'ready';
 }
 
-// File picker: fills the given slots in order.
-let pickTargets = [];
-function pickFiles(slots, { camera = false } = {}) {
-  pickTargets = slots;
-  const input = $('#file-input');
-  input.multiple = !camera && slots.length > 1;
-  if (camera) input.setAttribute('capture', 'user'); else input.removeAttribute('capture');
-  input.value = '';
-  input.click();
-}
-$('#file-input').addEventListener('change', async (e) => {
-  const files = [...e.target.files].slice(0, pickTargets.length);
-  if (!files.length) return;
-  let failed = 0;
-  for (let i = 0; i < files.length; i++) {
-    try {
-      S.photos[pickTargets[i]] = await fileToPhoto(files[i]);
-    } catch {
-      failed++;
-    }
-  }
-  if (failed) toast(`Couldn't open ${failed === 1 ? 'that photo' : failed + ' photos'}. Try a JPEG or PNG.`);
-  if (document.body.dataset.screen !== 'editor') show('editor');
-  draw();
-});
-
-// ---------- Layout picker ----------
-function thumbCanvas(l, size) {
-  const c = document.createElement('canvas');
-  const k = size / Math.max(l.w, l.h);
-  c.width = Math.round(l.w * k);
-  c.height = Math.round(l.h * k);
-  renderPrint(c.getContext('2d'), l, { ...S, photos: [], caption: '', showDate: false }, { k, preview: true, selected: -1 });
-  return c;
-}
-
-function buildLayoutPicker() {
-  const grid = $('#layout-grid');
-  grid.innerHTML = '';
-  for (const l of LAYOUTS) {
-    const b = document.createElement('button');
-    b.className = 'layout-card';
-    b.append(thumbCanvas(l, 220));
-    const label = document.createElement('span');
-    label.innerHTML = `<strong>${l.name}</strong><small>${l.hint}</small>`;
-    b.append(label);
-    b.addEventListener('click', () => startSession(l.id));
-    grid.append(b);
-  }
-}
-
-function startSession(layoutId) {
-  S.layoutId = layoutId;
-  S.photos = [];
-  S.selected = -1;
-  const slots = layout().slots.map((_, i) => i);
-  if (S.mode === 'booth') {
-    openBooth(slots);
-  } else {
-    show('editor');
-    draw();
-    pickFiles(slots);
-  }
-}
-
-// ---------- Photo booth ----------
-const booth = { stream: null, facing: 'user', timer: 3, targets: [], running: false, cancelled: false };
-const video = $('#video');
-
-function boothMessage(title, text) {
-  $('#booth-msg-title').textContent = title;
-  $('#booth-msg-text').textContent = text;
-  $('#booth-msg').classList.remove('hidden');
-}
-
+// ---------- Camera ----------
+let stream = null;
 async function startCamera() {
   stopCamera();
-  booth.stream = await navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: { facingMode: booth.facing, width: { ideal: 1920 }, height: { ideal: 1440 } },
-  });
-  video.srcObject = booth.stream;
-  video.classList.toggle('mirror', booth.facing === 'user');
-  await video.play().catch(() => {});
-  if (!video.videoWidth) await new Promise((r) => video.addEventListener('loadedmetadata', r, { once: true }));
-  updateGuide();
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1440 } } });
+  for (const v of [$('#warm-video'), $('#booth-video')]) { v.srcObject = stream; v.play().catch(() => {}); }
+  const v = $('#warm-video');
+  if (!v.videoWidth) await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }));
 }
-
 function stopCamera() {
-  if (booth.stream) booth.stream.getTracks().forEach((t) => t.stop());
-  booth.stream = null;
-  video.srcObject = null;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  for (const v of [$('#warm-video'), $('#booth-video')]) v.srcObject = null;
 }
 
-async function openBooth(targets) {
-  booth.targets = targets;
-  booth.cancelled = false;
-  $('#booth-thumbs').innerHTML = '';
-  $('#booth-msg').classList.add('hidden');
-  $('#countdown').textContent = '';
-  setCounter(0);
-  show('booth');
-  $('#toast').classList.remove('show');
-  updateGuide();
-  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    boothMessage(
-      'Live camera needs a secure link',
-      'The live camera only works when this page is opened from its https:// address. You can still take photos with your camera app.'
-    );
-    return;
+async function openWarm() {
+  const w = $('#screen-warm');
+  w.classList.remove('ready');
+  $('#cam-status').textContent = 'Starting camera…';
+  $('#cam-error').classList.add('hidden');
+  $('.warming').classList.remove('hidden');
+  show('warm');
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return camError('Open this page from its https:// address to use the camera.');
+  const t0 = Date.now();
+  try { await startCamera(); } catch (err) {
+    return camError(err && err.name === 'NotAllowedError' ? 'Camera access is off. Allow it in Settings › Safari › Camera, then try again.' : 'This device could not start its camera.');
   }
-  try {
-    await startCamera();
-  } catch (err) {
-    const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
-    boothMessage(
-      denied ? 'Camera permission is off' : 'Camera unavailable',
-      denied
-        ? 'Allow camera access for this page in your browser settings, then try again. Or use your camera app instead.'
-        : 'This device or browser could not start the camera. You can use your camera app instead.'
-    );
-  }
+  await sleep(Math.max(0, 1600 - (Date.now() - t0)));
+  if (document.body.dataset.screen !== 'warm') return;
+  w.classList.add('ready');
+  $('#cam-status').textContent = 'Camera ready';
+  show('warm');
+}
+function camError(text) {
+  $('.warming').classList.add('hidden');
+  $('#cam-error').classList.remove('hidden');
+  $('#cam-error-text').textContent = text;
+  $('#cam-status').textContent = 'Camera unavailable';
 }
 
-function closeBooth() {
-  booth.cancelled = true;
-  booth.running = false;
-  stopCamera();
-  document.body.classList.remove('booth-running');
+// ---------- Booth ----------
+const booth = { run: 0, shots: [] };
+function thumbs(n, next) {
+  $('#bthumbs').innerHTML = Array.from({ length: SHOTS }, (_, i) => {
+    const s = booth.shots[i];
+    return `<div class="${s ? 'got' : i === next ? 'next' : ''}">${s ? `<img src="${s.url}" alt="">` : i + 1}</div>`;
+  }).join('');
 }
-
-function setCounter(done) {
-  const n = booth.targets.length;
-  $('#shot-counter').textContent = n === 1 ? 'Retake' : `Photo ${Math.min(done + 1, n)} of ${n}`;
-}
-
-// Sizes the viewfinder to the slot's shape. The video fills it with object-fit: cover,
-// which is the same centred crop the print uses, so the preview matches the photo.
-function updateGuide() {
-  if (!booth.targets.length) return;
-  const slot = layout().slots[booth.targets[0]];
-  const a = slot.w / slot.h;
-  const vf = $('#viewfinder');
-  const W = window.innerWidth, H = window.innerHeight;
-  const top = 76, bottom = 130, side = 12;
-  const aw = W - side * 2, ah = H - top - bottom;
-  let w = aw, h = aw / a;
-  if (h > ah) { h = ah; w = ah * a; }
-  vf.style.width = `${w}px`;
-  vf.style.height = `${h}px`;
-  vf.style.left = `${(W - w) / 2}px`;
-  vf.style.top = `${top + (ah - h) / 2}px`;
-}
-window.addEventListener('resize', updateGuide);
-new ResizeObserver(() => sizePreview()).observe(document.getElementById('preview-wrap'));
-
-function captureFrame() {
-  // Keep the whole frame; the slot's centred cover-fit crop matches the on-screen guide,
-  // and people can still re-frame it in the editor.
-  const c = toCanvas(video, video.videoWidth, video.videoHeight, booth.facing === 'user');
-  return newPhoto(c, c.width, c.height);
-}
-
-async function countdown(seconds) {
-  const el = $('#countdown');
-  for (let s = seconds; s > 0; s--) {
-    if (booth.cancelled) return false;
-    el.textContent = s;
-    el.classList.remove('tick');
-    void el.offsetWidth; // restart the animation
-    el.classList.add('tick');
-    await sleep(1000);
-  }
-  el.textContent = '';
-  return !booth.cancelled;
-}
+function frameMsg(html) { $('#booth-frame').innerHTML = html; }
 
 async function runBooth() {
-  if (booth.running || !booth.stream) return;
-  booth.running = true;
-  document.body.classList.add('booth-running');
-  const thumbs = $('#booth-thumbs');
-  for (let i = 0; i < booth.targets.length; i++) {
-    setCounter(i);
-    const ok = await countdown(booth.timer);
-    if (!ok) return;
-    const flash = $('#flash');
-    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-    const photo = captureFrame();
-    S.photos[booth.targets[i]] = photo;
-    const t = document.createElement('canvas');
-    t.width = 96; t.height = Math.round(96 * photo.h / photo.w);
-    t.getContext('2d').drawImage(photo.src, 0, 0, t.width, t.height);
-    thumbs.append(t);
+  const run = ++booth.run;
+  booth.shots.forEach((s) => URL.revokeObjectURL(s.url));
+  booth.shots = [];
+  $('#bacts').classList.add('hidden');
+  show('booth');
+  thumbs(0, 0);
+  await sleep(600);
+  for (let i = 0; i < SHOTS; i++) {
+    $('#bprogress').textContent = `${i + 1} of ${SHOTS}`;
+    for (let c = S.timer; c >= 1; c--) {
+      if (run !== booth.run) return;
+      frameMsg(`<span class="count">${c}</span>`);
+      await sleep(1000);
+    }
+    if (run !== booth.run) return;
+    frameMsg('<span class="flash"></span>');
+    const shot = await capture();
+    booth.shots[i] = shot;
+    thumbs(i + 1, i + 1);
+    saveShot(shot.blob);
     await sleep(900);
   }
-  closeBooth();
-  S.selected = -1;
-  show('editor');
-  draw();
-  toast(booth.targets.length > 1 ? 'Looking good! Tap any photo to adjust or retake it.' : 'Retaken');
+  if (run !== booth.run) return;
+  frameMsg(`<span class="donemsg">All ${SHOTS} taken</span>`);
+  $('#bprogress').textContent = `${SHOTS} of ${SHOTS} taken`;
+  $('#bacts').classList.remove('hidden');
 }
 
-$('#shutter').addEventListener('click', runBooth);
-$('#booth-close').addEventListener('click', () => {
-  const hadPhotos = S.photos.some(Boolean);
-  closeBooth();
-  if (hadPhotos) { show('editor'); draw(); } else show('layouts');
-});
-$('#timer-btn').addEventListener('click', () => {
-  const opts = [3, 5, 10];
-  booth.timer = opts[(opts.indexOf(booth.timer) + 1) % opts.length];
-  $('#timer-btn').textContent = `${booth.timer}s`;
-});
-$('#flip-btn').addEventListener('click', async () => {
-  if (booth.running) return;
-  booth.facing = booth.facing === 'user' ? 'environment' : 'user';
-  try { await startCamera(); } catch { toast('Could not switch camera'); }
-});
-
-// ---------- Editor preview ----------
-const preview = $('#preview');
-const pctx = preview.getContext('2d', { willReadFrequently: true });
-let pk = 0.5; // print pixels -> preview canvas pixels
-
-function sizePreview() {
-  if (document.body.dataset.screen !== 'editor') return;
-  const l = layout();
-  const wrap = $('#preview-wrap');
-  const maxW = wrap.clientWidth;
-  const maxH = wrap.clientHeight || window.innerHeight * 0.5;
-  const cssScale = Math.min(maxW / l.w, maxH / l.h);
-  const cssW = l.w * cssScale, cssH = l.h * cssScale;
-  preview.style.width = `${cssW}px`;
-  preview.style.height = `${cssH}px`;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  pk = Math.min(1, cssScale * dpr);
-  preview.width = Math.round(l.w * pk);
-  preview.height = Math.round(l.h * pk);
-  draw();
-}
-
-let drawQueued = false;
-function draw() {
-  if (drawQueued) return;
-  drawQueued = true;
-  requestAnimationFrame(() => {
-    drawQueued = false;
-    const l = layout();
-    if (preview.width !== Math.round(l.w * pk) || preview.height !== Math.round(l.h * pk)) {
-      sizePreview();
-      return;
-    }
-    renderPrint(pctx, l, S, { k: pk, preview: true, selected: S.selected });
-    updateEditorUI();
-  });
-}
-
-function missingCount() {
-  return layout().slots.filter((_, i) => !S.photos[i]).length;
-}
-
-function updateEditorUI() {
-  const l = layout();
-  $('#editor-title').textContent = l.name;
-  const missing = missingCount();
-  const btn = $('#print-btn');
-  btn.disabled = missing > 0;
-  btn.textContent = missing ? `Add ${missing} more photo${missing > 1 ? 's' : ''}` : 'Print';
-  $('#copies').textContent = S.copies;
-  $('#copies').nextElementSibling.textContent = S.copies === 1 ? 'copy' : 'copies';
-  const sel = S.selected >= 0 ? S.photos[S.selected] : null;
-  $('#slot-tools').classList.toggle('hidden', !sel);
-  $('#edit-panels').classList.toggle('hidden', !!sel);
-  $('#preview-hint').classList.toggle('hidden', !!sel);
-  if (sel) $('#zoom').value = sel.zoom;
-}
-
-// Pointer handling: tap to select, drag to pan, pinch to zoom.
-const pointers = new Map();
-let gesture = null;
-
-function toPrintCoords(e) {
-  const r = preview.getBoundingClientRect();
-  const l = layout();
-  return { u: ((e.clientX - r.left) / r.width) * l.w, v: ((e.clientY - r.top) / r.height) * l.h };
-}
-
-preview.addEventListener('pointerdown', (e) => {
-  preview.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  const { u, v } = toPrintCoords(e);
-  const hit = hitSlot(layout(), u, v);
-  if (pointers.size === 1) {
-    gesture = { type: 'tap', hit, x: e.clientX, y: e.clientY, moved: false };
-    if (hit >= 0 && hit === S.selected && S.photos[hit]) {
-      const p = S.photos[hit];
-      gesture.type = 'pan';
-      gesture.ox = p.ox; gesture.oy = p.oy;
-    }
-  } else if (pointers.size === 2 && S.selected >= 0 && S.photos[S.selected]) {
-    const [a, b] = [...pointers.values()];
-    gesture = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), z0: S.photos[S.selected].zoom };
-  }
-});
-
-preview.addEventListener('pointermove', (e) => {
-  if (!pointers.has(e.pointerId) || !gesture) return;
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (gesture.type === 'pinch' && pointers.size === 2) {
-    const [a, b] = [...pointers.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    S.photos[S.selected].zoom = clamp(gesture.z0 * (d / gesture.d0), 1, 4);
-    draw();
-  } else if (gesture.type === 'pan') {
-    const p = S.photos[S.selected];
-    const rect = layout().slots[S.selected];
-    const r = preview.getBoundingClientRect();
-    const cssToCanvas = preview.width / r.width;
-    const g = slotGeometry(p, rect, pk);
-    const dx = (e.clientX - gesture.x) * cssToCanvas;
-    const dy = (e.clientY - gesture.y) * cssToCanvas;
-    if (g.maxX > 0.5) p.ox = clamp(gesture.ox + dx / g.maxX, -1, 1);
-    if (g.maxY > 0.5) p.oy = clamp(gesture.oy + dy / g.maxY, -1, 1);
-    gesture.moved = true;
-    draw();
-  } else if (gesture.type === 'tap' && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 8) {
-    gesture.moved = true;
-  }
-});
-
-function endPointer(e) {
-  pointers.delete(e.pointerId);
-  if (!gesture) return;
-  if (gesture.type === 'tap' && !gesture.moved && pointers.size === 0) {
-    const hit = gesture.hit;
-    if (hit < 0) S.selected = -1;
-    else if (!S.photos[hit]) openSheet(hit);
-    else S.selected = hit;
-    draw();
-  }
-  if (pointers.size === 0) gesture = null;
-}
-preview.addEventListener('pointerup', endPointer);
-preview.addEventListener('pointercancel', endPointer);
-preview.addEventListener('wheel', (e) => {
-  if (S.selected < 0 || !S.photos[S.selected]) return;
-  e.preventDefault();
-  const p = S.photos[S.selected];
-  p.zoom = clamp(p.zoom * Math.exp(-e.deltaY * 0.002), 1, 4);
-  draw();
-}, { passive: false });
-
-$('#zoom').addEventListener('input', (e) => {
-  const p = S.photos[S.selected];
-  if (p) { p.zoom = Number(e.target.value); draw(); }
-});
-
-// Add-photo sheet for an empty slot
-let sheetSlot = -1;
-function openSheet(slot) {
-  sheetSlot = slot;
-  $('#sheet').classList.remove('hidden');
-}
-function closeSheet() { $('#sheet').classList.add('hidden'); }
-
-// ---------- Editor panels ----------
-function buildPanels() {
-  const sw = $('#frame-swatches');
-  for (const f of FRAMES) {
-    const b = document.createElement('button');
-    b.className = 'swatch';
-    b.style.setProperty('--c', f.bg);
-    b.title = f.name;
-    b.setAttribute('aria-label', `${f.name} frame`);
-    b.dataset.frame = f.id;
-    b.addEventListener('click', () => { S.frame = f.id; syncPanels(); draw(); });
-    sw.append(b);
-  }
-  const fc = $('#font-chips');
-  for (const f of FONTS) {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.textContent = f.name;
-    b.style.fontFamily = f.css;
-    b.dataset.font = f.id;
-    b.addEventListener('click', () => { S.font = f.id; syncPanels(); draw(); });
-    fc.append(b);
-  }
-  const pc = $('#preset-chips');
-  for (const p of PRESETS) {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.textContent = p.name;
-    b.dataset.preset = p.id;
-    b.addEventListener('click', () => { S.filter = p.id; syncPanels(); draw(); });
-    pc.append(b);
-  }
-  const lc = $('#layout-chips');
-  for (const l of LAYOUTS) {
-    const b = document.createElement('button');
-    b.className = 'layout-mini';
-    b.dataset.layout = l.id;
-    b.append(thumbCanvas(l, 84));
-    const s = document.createElement('span');
-    s.textContent = l.name;
-    b.append(s);
-    b.addEventListener('click', () => {
-      S.layoutId = l.id;
-      S.selected = -1;
-      syncPanels();
-      sizePreview();
-      const missing = missingCount();
-      if (missing) toast(`This layout needs ${l.slots.length} photos. Tap an empty spot to add one.`);
-    });
-    lc.append(b);
-  }
-  $$('[data-adj]').forEach((input) => {
-    input.addEventListener('input', () => { S.adj[input.dataset.adj] = Number(input.value); draw(); });
-  });
-  $('#caption').addEventListener('input', (e) => { S.caption = e.target.value; draw(); });
-  $('#show-date').addEventListener('change', (e) => { S.showDate = e.target.checked; draw(); });
-  $$('.tab').forEach((t) => t.addEventListener('click', () => {
-    $$('.tab').forEach((x) => x.classList.toggle('active', x === t));
-    $$('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${t.dataset.tab}`));
-  }));
-  syncPanels();
-}
-
-function syncPanels() {
-  $$('[data-frame]').forEach((b) => b.classList.toggle('active', b.dataset.frame === S.frame));
-  $$('[data-font]').forEach((b) => b.classList.toggle('active', b.dataset.font === S.font));
-  $$('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === S.filter));
-  $$('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === S.layoutId));
-  $$('[data-adj]').forEach((i) => { i.value = S.adj[i.dataset.adj]; });
-}
-
-// ---------- Printing ----------
-async function renderFullPrint() {
-  const l = layout();
+// Grabs exactly what is inside the 4:3 frame, mirrored like the preview.
+async function capture() {
+  const v = $('#booth-video');
+  const vw = v.videoWidth, vh = v.videoHeight, W = innerWidth, H = innerHeight;
+  const f = $('#booth-frame').getBoundingClientRect();
+  const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+  // the video is mirrored on screen, so mirror the frame's x position back into video pixels
+  const fxScreen = W - f.right;
+  let sx = (fxScreen - ox) / s, sy = (f.top - oy) / s, sw = f.width / s, sh = f.height / s;
+  sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(sw, vw - sx); sh = Math.min(sh, vh - sy);
+  const k = Math.min(1, MAX_EDGE / sw);
   const c = document.createElement('canvas');
-  c.width = l.w;
-  c.height = l.h;
-  renderPrint(c.getContext('2d', { willReadFrequently: true }), l, S, { k: 1, preview: false, selected: -1 });
-  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+  c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  const ctx = c.getContext('2d');
+  ctx.translate(c.width, 0); ctx.scale(-1, 1);
+  ctx.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+  return { blob, url: URL.createObjectURL(blob), img: c };
 }
 
-function setStatus(title, text, state) {
-  $('#status-title').textContent = title;
-  $('#status-text').textContent = text || '';
-  $('#screen-status').dataset.state = state;
-}
-
-async function print() {
-  if (missingCount()) return;
-  S.selected = -1;
-  const btn = $('#print-btn');
-  btn.disabled = true;
-  btn.textContent = 'Preparing\u2026';
-  const blob = await renderFullPrint();
-  if (S.lastPrint) URL.revokeObjectURL(S.lastPrint.url);
-  S.lastPrint = { blob, url: URL.createObjectURL(blob) };
-  $('#status-img').src = S.lastPrint.url;
-  $('#download-link').href = S.lastPrint.url;
-  show('status');
-  setStatus('Ready to print', canShareFiles()
-    ? 'Tap Print, then choose Print in the menu and pick the Canon SELPHY.'
-    : 'Tap Print and pick the Canon SELPHY. Paper size: Postcard (4 \u00d7 6).', 'done');
-  updateEditorUI();
-}
-
-async function sendToPrinter() {
-  if (!S.lastPrint) return;
-  const r = await printBlob(S.lastPrint.blob);
-  if (r === 'failed') toast('Printing isn\u2019t available here. Use Save image, then print it from Photos.', 4000);
-}
-
-// ---------- Actions ----------
-const actions = {
-  home: () => show('home'),
-  booth: () => { S.mode = 'booth'; buildLayoutPicker(); show('layouts'); },
-  upload: () => { S.mode = 'upload'; buildLayoutPicker(); show('layouts'); },
-  'start-over': () => { closeBooth(); S.photos = []; S.selected = -1; show('home'); checkPrinter(); },
-  'booth-cancel': () => { closeBooth(); if (S.photos.some(Boolean)) { show('editor'); draw(); } else show('layouts'); },
-  'camera-fallback': () => {
-    const targets = booth.targets.filter((i) => !S.photos[i]);
-    closeBooth();
-    show('editor');
-    draw();
-    pickFiles(targets.length ? [targets[0]] : [booth.targets[0]], { camera: true });
-  },
-  rotate: () => { const p = S.photos[S.selected]; if (p) { p.rot = (p.rot + 90) % 360; p.ox = p.oy = 0; draw(); } },
-  retake: () => { if (S.selected >= 0) { const i = S.selected; S.selected = -1; openBooth([i]); } },
-  replace: () => { if (S.selected >= 0) pickFiles([S.selected]); },
-  'reset-slot': () => { const p = S.photos[S.selected]; if (p) { Object.assign(p, { zoom: 1, ox: 0, oy: 0, rot: 0 }); draw(); } },
-  deselect: () => { S.selected = -1; draw(); },
-  'reset-adj': () => { S.adj = { brightness: 0, contrast: 1, saturation: 1, warmth: 0 }; syncPanels(); draw(); },
-  'copies-down': () => { S.copies = clamp(S.copies - 1, 1, 5); updateEditorUI(); },
-  'copies-up': () => { S.copies = clamp(S.copies + 1, 1, 5); updateEditorUI(); },
-  print,
-  'print-again': sendToPrinter,
-  'print-dialog': () => { if (S.lastPrint) printDialog(S.lastPrint.blob); },
-  'edit-again': () => { show('editor'); draw(); },
-  'sheet-camera': () => { closeSheet(); openBooth([sheetSlot]); },
-  'sheet-library': () => { closeSheet(); pickFiles([sheetSlot]); },
-  'sheet-close': closeSheet,
+// ---------- Choose & print ----------
+const MODES = {
+  single: { name: 'Separate', desc: (n) => `pick 1–${n} · one print each`, min: 1, max: 4 },
+  grid: { name: 'Grid of 4', desc: () => 'pick the order · 1 print', min: 4, max: 4 },
+  strip: { name: 'Double photostrip', desc: () => 'pick 3 · 1 print', min: 3, max: 3 },
+  twoup: { name: 'Two on one', desc: () => 'pick 2 · 1 print', min: 2, max: 2 },
 };
+const ICONS = {
+  single: '<span class="pc sm" style="grid-template-rows:24px"><i></i></span><span class="pc sm" style="grid-template-rows:24px"><i></i></span><span class="pc sm" style="grid-template-rows:24px"><i></i></span>',
+  grid: '<span class="pc" style="grid-template-columns:repeat(2,1fr);grid-template-rows:18px 18px"><i></i><i></i><i></i><i></i></span>',
+  strip: '<span class="pc" style="grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,13px);gap:3px 4px"><i></i><i></i><i></i><i></i><i></i><i></i></span>',
+  twoup: '<span class="pc" style="grid-template-rows:20px 20px;gap:4px"><i></i><i></i></span>',
+};
+
+function openSelect(photos, source) {
+  S.photos = photos; S.source = source; S.mode = null; S.blobs = null;
+  S.picks = { single: [], grid: [], strip: [], twoup: [] };
+  $('#redo').textContent = source === 'booth' ? 'Retake' : 'Change photos';
+  renderSelect();
+  show('select');
+  $('#screen-select').scrollTop = 0;
+}
+
+function renderSelect() {
+  const n = S.photos.length;
+  const cfg = S.mode ? MODES[S.mode] : null;
+  const picked = S.mode ? S.picks[S.mode] : [];
+  const max = cfg ? Math.min(cfg.max, n) : 0;
+  const shots = $('#shots');
+  shots.className = 'shots' + (n === 1 ? ' n1' : '') + (S.mode ? ' choosing' : '');
+  shots.innerHTML = S.photos.map((p, i) => {
+    const k = picked.indexOf(i), on = k >= 0;
+    const badge = on ? (S.mode === 'single' ? '✓' : k + 1) : '';
+    return `<div class="shot drop ${on ? 'on' : ''} ${S.mode && !on && picked.length >= max ? 'dim' : ''}" style="animation-delay:${0.1 + i * 0.12}s">
+      <div class="pic" style="background-image:url('${p.url}')"></div>
+      ${S.mode ? `<button data-pick="${i}" aria-pressed="${on}" aria-label="Choose photo ${i + 1}"><span class="badge">${badge}</span></button>` : ''}
+    </div>`;
+  }).join('');
+  $('#cards').innerHTML = Object.entries(MODES).map(([id, m]) => {
+    const ok = n >= m.min;
+    return `<button class="card" data-mode="${id}" aria-pressed="${S.mode === id}" ${ok ? '' : 'disabled style="opacity:.4"'}>
+      <span class="icon" aria-hidden="true">${ICONS[id]}</span>
+      <span><span class="nm">${m.name}</span><span class="ds">${ok ? m.desc(n) : `needs ${m.min} photos`}</span></span>
+    </button>`;
+  }).join('');
+  // hints and the Print button
+  const k = picked.length;
+  let title = 'Choose how to print', hint = 'Then tap the photos to use', summary = 'Choose how to print';
+  if (S.mode === 'single') {
+    title = k ? `${k} photo${k > 1 ? 's' : ''} to print` : 'Choose photos to print';
+    hint = 'Tap each photo you want as its own 4×6';
+    summary = k ? `${k} separate print${k > 1 ? 's' : ''}` : 'Choose at least 1 photo';
+  } else if (S.mode) {
+    const need = cfg.min;
+    title = k < need ? `Choose ${need} in order` : 'Order set';
+    hint = k < need ? `Tap photos in order · ${k} of ${need} placed` : 'Tap a photo to take it out and re-place it';
+    summary = k < need ? `Choose ${need - k} more` : `1 print · ${cfg.name.toLowerCase()}`;
+  }
+  $('#hint-title').textContent = title; $('#hint').textContent = hint; $('#summary').textContent = summary;
+  const ready = S.mode && k >= cfg.min;
+  $('#print-label').textContent = S.mode === 'single' && k > 1 ? `Print ${k}` : 'Print';
+  $('#print-btn').disabled = !(ready && S.blobs);
+  if (ready && !S.blobs) prerender();
+}
+
+// Prints are drawn as soon as the choice is complete, so the Print tap can open the share sheet at once.
+let renderSeq = 0;
+async function prerender() {
+  const seq = ++renderSeq;
+  const picked = S.picks[S.mode].map((i) => S.photos[i].img);
+  const blobs = S.mode === 'single'
+    ? await Promise.all(picked.map((img) => renderPrint('single', [img])))
+    : [await renderPrint(S.mode, picked)];
+  if (seq !== renderSeq) return;
+  S.blobs = blobs;
+  $('#print-btn').disabled = false;
+}
+
+function pick(i) {
+  const cfg = MODES[S.mode], list = S.picks[S.mode];
+  const at = list.indexOf(i);
+  if (at >= 0) list.splice(at, 1);
+  else if (list.length < Math.min(cfg.max, S.photos.length)) list.push(i);
+  else { toast(`Up to ${cfg.max} for ${cfg.name.toLowerCase()} · tap one to take it out`); return; }
+  S.blobs = null; renderSeq++;
+  renderSelect();
+}
+
+async function doPrint() {
+  if (!S.blobs) return;
+  const blobs = S.blobs;
+  const r = await printBlobs(blobs);
+  if (r === 'cancelled') return;
+  if (r === 'failed') { toast('Printing isn’t available here.'); return; }
+  const urls = blobs.map((b) => URL.createObjectURL(b));
+  show('printing');
+  printing = mountPrinting($('#screen-printing'), { urls, onHome: () => { urls.forEach((u) => URL.revokeObjectURL(u)); goHome(); } });
+}
+
+function goHome() {
+  booth.run++;
+  stopCamera();
+  if (printing) { printing.stop(); printing = null; }
+  buildHome();
+  show('home');
+}
+
+// ---------- Upload ----------
+async function fileToPhoto(file) {
+  const u = URL.createObjectURL(file);
+  const img = new Image(); img.src = u; await img.decode();
+  const k = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(u);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  return { img: c, blob, url: URL.createObjectURL(blob) };
+}
+$('#file').addEventListener('change', async (e) => {
+  let files = [...e.target.files];
+  if (!files.length) return;
+  if (files.length > 4) { toast('Using the first 4 photos'); files = files.slice(0, 4); }
+  const photos = [];
+  for (const f of files) { try { photos.push(await fileToPhoto(f)); } catch {} }
+  if (!photos.length) { toast('Couldn’t open those photos. Try JPEG or PNG.'); return; }
+  openSelect(photos, 'upload');
+});
+function pickFiles() { const f = $('#file'); f.value = ''; f.click(); }
+
+// ---------- Wiring ----------
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-action]');
-  if (el && actions[el.dataset.action]) actions[el.dataset.action](e);
+  const pk = e.target.closest('[data-pick]');
+  if (pk) return pick(Number(pk.dataset.pick));
+  const md = e.target.closest('[data-mode]');
+  if (md && !md.disabled) { S.mode = md.dataset.mode; S.blobs = null; renderSeq++; renderSelect(); return; }
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  ({
+    take: openWarm,
+    upload: pickFiles,
+    home: goHome,
+    start: () => runBooth(),
+    'booth-close': goHome,
+    timer: () => { const o = [3, 5, 10]; S.timer = o[(o.indexOf(S.timer) + 1) % o.length]; $('#timer').textContent = S.timer + 's'; },
+    'retake-all': () => runBooth(),
+    choose: () => { stopCamera(); openSelect(booth.shots.slice(), 'booth'); },
+    'select-back': goHome,
+    redo: () => { if (S.source === 'booth') { openWarm(); } else pickFiles(); },
+    print: doPrint,
+  })[a.dataset.act]?.();
 });
 
-// ---------- Start ----------
-buildPanels();
-checkPrinter();
-show('home');
-
-// Handy for testing in a desktop browser console.
-window.__tapPrint = { S, draw, renderFullPrint };
-
-// Works offline once it has loaded (add it to the Home Screen on the iPad).
+buildHome();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__booth = { S, renderSelect, openSelect };

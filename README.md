@@ -2,8 +2,10 @@
 
 A photo booth, phone upload and photo scavenger hunt for a Canon SELPHY CP1500. There is no server: each device makes the finished 4×6 print itself and sends it to the SELPHY over AirPrint (Wi‑Fi). Photos never leave the device that took them.
 
-- `index.html`: the photo booth (iPad) and "Use my photos" (any phone)
+- `index.html`: the photo booth. Take photos (4 shots with a countdown), or Print my photos from the camera roll, then choose Separate, Grid of 4, Double photostrip or Two on one, and print. Booth shots are kept on the iPad and scroll across the home screen.
 - `hunt.html`: the photo scavenger hunt (guests' phones). Progress is saved on the phone.
+
+The look follows the design canvas: paper background, Inter and JetBrains Mono, blue accent.
 
 ## 1. Put it online (once, about 10 minutes, works from the iPad)
 
@@ -29,9 +31,9 @@ Put the SELPHY on the same Wi‑Fi as the iPad and phones (on the printer: Wi‑
 
 ## Printing
 
-Tap **Print** in the app. On iPhone and iPad, the share menu opens: choose **Print**, pick the Canon SELPHY, and keep the paper size at 4×6 / Postcard. The printer is remembered after the first print. **Use the print dialog instead** is a backup if the share menu doesn't offer Print.
+Tap **Print** in the app. On iPhone and iPad, the share menu opens: choose **Print**, pick the Canon SELPHY, and keep the paper size at 4×6 / Postcard. The printer is remembered after the first print. If the share menu isn't available, the browser's print dialog opens instead.
 
-Guests' phones need to be on the house Wi‑Fi to print. Android phones may not see the SELPHY: they can tap **Save image** and AirDrop or send it to someone with an iPhone, or bring the phone to the iPad.
+Guests' phones need to be on the house Wi‑Fi to print. Android phones may not see the SELPHY; those guests can print from the iPad instead.
 
 ## NFC tag / QR code
 

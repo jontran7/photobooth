@@ -3,170 +3,113 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1714">
+  <meta name="theme-color" content="#f4f3ef">
   <title>Phran Clan photo booth</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Photo booth">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=JetBrains+Mono:wght@400&family=Caveat:wght@700&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- Home -->
   <section id="screen-home" class="screen active">
-    <header class="home-head">
-      <p class="eyebrow">A Phran Clan Christmas 2026</p>
-      <h1>Photo&nbsp;booth</h1>
-      <p id="printer-pill" class="pill" data-state="ready">Prints over AirPrint to the SELPHY</p>
-    </header>
-    <div class="home-actions">
-      <button class="big-btn primary" data-action="booth">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        <span><strong>Photo booth</strong><small>Take photos here with a countdown</small></span>
-      </button>
-      <button class="big-btn" data-action="upload">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 16l4-4 3 3 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="15.5" cy="9" r="1.4" fill="currentColor"/></svg>
-        <span><strong>Use my photos</strong><small>Pick from your camera roll</small></span>
-      </button>
-      <a class="big-btn" href="hunt.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10l1.5 1.5L12 9M8 15.5l1.5 1.5L12 14.5M14 10.5h2.5M14 16h2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span><strong>Photo scavenger hunt</strong><small>Find 8 shots, print your 2 favourites</small></span>
-      </a>
+    <div id="reel" class="reel hidden" aria-hidden="true">
+      <div class="lane l"></div>
+      <div class="lane r"></div>
     </div>
-  </section>
-
-  <!-- Layout picker -->
-  <section id="screen-layouts" class="screen">
-    <header class="bar">
-      <button class="link" data-action="home">&lsaquo; Back</button>
-      <span class="bar-title">Choose a layout</span>
-      <span></span>
-    </header>
-    <div id="layout-grid" class="layout-grid"></div>
-  </section>
-
-  <!-- Photo booth -->
-  <section id="screen-booth" class="screen booth">
-    <!-- The viewfinder has the same shape as the photo slot, so what you see is what prints. -->
-    <div id="viewfinder" class="viewfinder">
-      <video id="video" playsinline muted autoplay></video>
+    <div id="cover" class="cover">
+      <span class="stripe"></span>
+      <div class="t1">A Phran Clan<br>Christmas 2026</div>
+      <div class="t2">Photo booth · 4×6 prints</div>
     </div>
-    <div class="booth-top">
-      <button id="booth-close" class="round" aria-label="Close">&times;</button>
-      <span id="shot-counter" class="shot-counter"></span>
-      <button id="timer-btn" class="round timer" aria-label="Countdown length">3s</button>
-    </div>
-    <div id="countdown" class="countdown"></div>
-    <div id="flash" class="flash"></div>
-    <div class="booth-bottom">
-      <div id="booth-thumbs" class="thumbs"></div>
-      <button id="shutter" class="shutter" aria-label="Start photos"><span></span></button>
-      <button id="flip-btn" class="round" aria-label="Switch camera">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v4h-4M4 20v-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-    <div id="booth-msg" class="booth-msg hidden">
-      <h2 id="booth-msg-title">Camera unavailable</h2>
-      <p id="booth-msg-text"></p>
-      <button class="btn primary" data-action="camera-fallback">Use the camera app instead</button>
-      <button class="btn ghost" data-action="booth-cancel">Back</button>
-    </div>
-  </section>
-
-  <!-- Editor -->
-  <section id="screen-editor" class="screen editor">
-    <header class="bar">
-      <button class="link" data-action="start-over">&lsaquo; Start over</button>
-      <span id="editor-title" class="bar-title"></span>
-      <span></span>
-    </header>
-    <div class="preview-wrap" id="preview-wrap">
-      <canvas id="preview" aria-label="Print preview"></canvas>
-    </div>
-    <p id="preview-hint" class="preview-hint">Tap a photo to move, zoom or retake it</p>
-
-    <div id="slot-tools" class="slot-tools hidden">
-      <label class="zoom">
-        <span>Zoom</span>
-        <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
-      </label>
-      <div class="slot-btns">
-        <button class="chip" data-action="rotate">Rotate</button>
-        <button class="chip" data-action="retake">Retake</button>
-        <button class="chip" data-action="replace">Replace</button>
-        <button class="chip" data-action="reset-slot">Reset</button>
-        <button class="chip solid" data-action="deselect">Done</button>
+    <div class="home-low">
+      <div class="lead">
+        <span class="eyebrow">A Phran Clan Christmas 2026</span>
+        <span id="lead-sub" class="sub">Take four, print your favourites.</span>
       </div>
-    </div>
-
-    <div id="edit-panels">
-      <nav class="tabs" role="tablist">
-        <button class="tab active" data-tab="frame" role="tab">Frame</button>
-        <button class="tab" data-tab="filter" role="tab">Filter</button>
-        <button class="tab" data-tab="layout" role="tab">Layout</button>
+      <nav class="rows">
+        <button class="row" data-act="take"><span class="n">01</span><span class="t">Take photos</span><span class="arrow">→</span></button>
+        <button class="row" data-act="upload"><span class="n">02</span><span class="t">Print my photos</span><span class="arrow">→</span></button>
+        <a class="row" href="hunt.html"><span class="n">03</span><span class="t">Photo scavenger hunt</span><span class="arrow">→</span></a>
       </nav>
-      <div class="panel active" id="panel-frame">
-        <div id="frame-swatches" class="swatches"></div>
-        <input id="caption" class="text-input" type="text" maxlength="40" placeholder="Add a caption (optional)">
-        <div class="row">
-          <label class="toggle"><input id="show-date" type="checkbox" checked><span>Add today's date</span></label>
-          <div id="font-chips" class="chips small"></div>
-        </div>
-      </div>
-      <div class="panel" id="panel-filter">
-        <div id="preset-chips" class="chips scroll"></div>
-        <label class="slider"><span>Brightness</span><input data-adj="brightness" type="range" min="-0.3" max="0.3" step="0.01" value="0"></label>
-        <label class="slider"><span>Contrast</span><input data-adj="contrast" type="range" min="0.6" max="1.6" step="0.01" value="1"></label>
-        <label class="slider"><span>Saturation</span><input data-adj="saturation" type="range" min="0" max="2" step="0.01" value="1"></label>
-        <label class="slider"><span>Warmth</span><input data-adj="warmth" type="range" min="-1" max="1" step="0.01" value="0"></label>
-        <button class="link small" data-action="reset-adj">Reset sliders</button>
-      </div>
-      <div class="panel" id="panel-layout">
-        <div id="layout-chips" class="layout-row"></div>
-      </div>
-    </div>
-
-    <footer class="print-bar">
-      <div class="copies" hidden>
-        <button class="round small" data-action="copies-down" aria-label="Fewer copies">&minus;</button>
-        <span><b id="copies">1</b> <small>copy</small></span>
-        <button class="round small" data-action="copies-up" aria-label="More copies">+</button>
-      </div>
-      <button id="print-btn" class="btn primary print" data-action="print">Print</button>
-    </footer>
-  </section>
-
-  <!-- Print status -->
-  <section id="screen-status" class="screen status">
-    <div class="status-card">
-      <img id="status-img" alt="Your print">
-      <h2 id="status-title">Ready to print</h2>
-      <p id="status-text"></p>
-      <div class="status-actions">
-        <button class="btn primary" data-action="print-again">Print</button>
-        <button class="btn" data-action="edit-again">Edit</button>
-        <button class="btn ghost" data-action="start-over">New photos</button>
-        <a id="download-link" class="link small" download="phran-clan-print.jpg">Save image</a>
-        <button class="link small" data-action="print-dialog">Use the print dialog instead</button>
-      </div>
+      <div class="status"><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span><span class="sep"></span><span id="shots-count">ready</span></div>
     </div>
   </section>
 
-  <!-- Add photo sheet -->
-  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
-    <div class="sheet-card">
-      <button class="btn primary" data-action="sheet-camera">Take a photo</button>
-      <button class="btn" data-action="sheet-library">Choose from library</button>
-      <button class="btn ghost" data-action="sheet-close">Cancel</button>
+  <!-- Camera warm-up -->
+  <section id="screen-warm" class="screen fade">
+    <div class="lookup" aria-hidden="true">
+      <svg viewBox="0 0 300 150" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M175 136 C157 118, 147 96, 125 88 C97 78, 91 48, 117 50 C141 52, 127 88, 91 84 C45 78, 27 36, 0 0"/>
+        <path d="M17 8 L0 0 L1 19"/>
+      </svg>
+      <span>look up here!</span>
     </div>
-  </div>
+    <div class="camstat"><span><span class="dot"></span><span id="cam-status">Starting camera…</span></span></div>
+    <div class="frame fade">
+      <video id="warm-video" class="mirror" playsinline muted autoplay></video>
+      <div class="warming">
+        <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>
+        <div class="runbar"><i></i></div>
+      </div>
+      <div id="cam-error" class="cam-error hidden"><b>Camera unavailable</b><span id="cam-error-text"></span></div>
+    </div>
+    <div class="below">
+      <button class="startbtn fade" data-act="start">Start</button>
+      <button class="cancel" data-act="home">Cancel</button>
+    </div>
+  </section>
+
+  <!-- Booth -->
+  <section id="screen-booth" class="screen">
+    <video id="booth-video" class="mirror" playsinline muted autoplay></video>
+    <div class="frame" id="booth-frame"></div>
+    <button class="bclose" data-act="booth-close" aria-label="Close">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg>
+    </button>
+    <button class="btimer" data-act="timer" id="timer">3s</button>
+    <div class="bthumbs" id="bthumbs"></div>
+    <div class="bbar">
+      <span id="bprogress">1 of 4</span>
+      <div class="acts hidden" id="bacts">
+        <button data-act="retake-all">Retake all</button>
+        <button class="choose" data-act="choose">Choose photos <span>→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Choose & print -->
+  <section id="screen-select" class="screen">
+    <div class="toplinks">
+      <button data-act="select-back">← Back</button>
+      <button class="ink" data-act="redo" id="redo">Retake</button>
+    </div>
+    <div class="h" style="margin-top:16px"><span class="mono">01</span><h1>Your photos</h1></div>
+    <div id="shots" class="shots"></div>
+    <section class="section2">
+      <div class="h"><span class="mono">02</span><h2>How to print</h2></div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <div class="printbar">
+      <div class="line">
+        <div class="hintx"><b id="hint-title">Choose how to print</b><span id="hint">Then tap the photos to use</span></div>
+        <button class="go" id="print-btn" data-act="print" disabled><span class="lab" id="print-label">Print</span><span class="arrow">→</span></button>
+      </div>
+      <div class="status"><span id="summary" style="color:#121214">Choose how to print</span><span class="sep"></span><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span></div>
+    </div>
+  </section>
+
+  <!-- Printing -->
+  <section id="screen-printing" class="screen"></section>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <input id="file-input" type="file" accept="image/*" hidden>
-
+  <input id="file" type="file" accept="image/*" multiple hidden>
   <script type="module" src="app.js"></script>
 </body>
 </html>

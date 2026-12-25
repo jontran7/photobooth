@@ -3,103 +3,107 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1714">
+  <meta name="theme-color" content="#f4f3ef">
   <title>Photo scavenger hunt</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Photo hunt">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="styles.css">
   <style>
-    .wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: calc(20px + var(--safe-t)) 18px calc(110px + var(--safe-b)); }
-    .hunt-start { justify-content: center; }
-    .hunt-start .wrap { padding-bottom: calc(32px + var(--safe-b)); display: grid; gap: 18px; }
-    .hunt-start h1 { font-size: 40px; line-height: 1.05; margin: 0; }
-    .hunt-start p { margin: 0; color: var(--muted); font-size: 17px; }
-    .eyebrow { margin: 0 0 6px; color: var(--accent); font-weight: 700; font-size: 14px; }
-    .bar2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-    .bar2 h2 { margin: 0; font-size: 24px; }
-    .count { color: var(--muted); font-size: 15px; white-space: nowrap; }
-    .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
-    .progress i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
-    .list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); text-align: left; min-height: 58px; }
-    .row .th { width: 56px; height: 42px; border-radius: 8px; flex: none; background: var(--bg) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-weight: 700; font-size: 15px; }
-    .row .tx { flex: 1; font-size: 16px; line-height: 1.3; }
-    .row .st { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; font-size: 15px; }
-    .row.done .st { background: #2fa84f; border-color: #2fa84f; }
-    .row.done .tx small { display: block; color: var(--muted); font-size: 13px; }
-    .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 18px calc(12px + var(--safe-b)); background: linear-gradient(transparent, var(--bg) 30%); display: flex; justify-content: center; }
-    .dock .btn { width: 100%; max-width: 524px; }
-    .note { color: var(--muted); font-size: 14px; text-align: center; margin: 14px 0 0; }
-    .preview { display: grid; place-items: center; margin: 4px 0 14px; }
-    .preview canvas { width: min(64vw, 300px); height: auto; aspect-ratio: 1181 / 1748; background: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
-    .tray { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-    .pick { position: relative; padding: 0; border: 2px solid transparent; border-radius: 10px; background: var(--card); overflow: hidden; }
-    .pick img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
-    .pick span { display: block; font-size: 12px; padding: 4px 4px 5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pick b { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; display: none; place-items: center; }
-    .pick.on { border-color: var(--accent); }
-    .pick.on b { display: grid; }
-    .pick.dim { opacity: .45; }
-    .hint { color: var(--muted); font-size: 14px; margin: 0 0 10px; text-align: center; }
-    .done-img { width: min(70vw, 320px); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
-    .back { margin-bottom: 6px; }
-    .reset { display: block; margin: 18px auto 0; }
+    .col { width: 100%; max-width: 480px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: calc(40px + var(--safe-t)) 24px calc(28px + var(--safe-b)); overflow-y: auto; }
+    .tag { padding: 4px 8px; border: 1px solid var(--rule); }
+    h1.big { margin: 18px 0 0; font-size: 36px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
+    h1.mid { margin: 8px 0 0; font-size: 32px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+    .intro { margin: 12px 0 0; font-size: 16px; line-height: 1.45; color: var(--soft); }
+    .plist { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+    .plist li { display: flex; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 17px; }
+    .plist .mono { font-size: 12px; }
+    .cta { margin-top: auto; flex: none; height: 56px; padding: 0 20px; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: space-between; font-size: 17px; width: 100%; transition: opacity .2s; }
+    .cta:disabled { opacity: .4; }
+    .cta span:last-child { font-size: 20px; }
+    .spacer { min-height: 24px; flex: 1; }
+    .bar4 { margin-top: 14px; height: 4px; background: var(--well); }
+    .bar4 i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+    .hl { margin-top: 10px; border-top: 1px solid var(--rule); }
+    .hrow { display: flex; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; }
+    .thumb { flex: none; position: relative; width: 56px; height: 42px; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
+    .hrow.found .thumb { border: 0; animation: pop .35s ease-out both; }
+    .hrow.found .thumb svg { display: none; }
+    @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
+    .hrow .tx { display: flex; flex-direction: column; gap: 3px; }
+    .hrow .tx b { font-weight: 400; font-size: 15px; line-height: 1.25; }
+    .hrow .tx span { font: 11px var(--mono); color: var(--muted); }
+    .hrow.found .tx span { color: var(--accent); }
+    .pv { position: relative; width: 264px; height: 396px; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); margin: 18px auto 0; flex: none; }
+    .cell { position: absolute; left: 17px; width: 230px; height: 173.6px; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 12px var(--mono); color: var(--faint); transition: box-shadow .2s, border-color .2s; }
+    .cell.c0 { top: 17px; } .cell.c1 { top: 199.6px; }
+    .cell.active { border: 2px solid var(--accent); color: var(--accent); background-color: #f7f5ff; animation: breathe 1.4s ease-in-out infinite; }
+    @keyframes breathe { 50% { opacity: .5; } }
+    .cell.full { border: 0; background-color: var(--well); }
+    .cell.sel { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px #fff; }
+    .hintrow { margin-top: 16px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hintrow b { font-weight: 400; font-size: 16px; display: block; }
+    .hintrow span { font: 11px var(--mono); color: var(--muted); }
+    .rm { flex: none; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+    .trayhead { margin-top: 10px; display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--muted); }
+    .tray { margin: 6px -24px 0; padding: 0 24px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+    .tray::-webkit-scrollbar { display: none; }
+    .tile { flex: none; position: relative; width: 72px; height: 54px; background: var(--well) center/cover no-repeat; transition: opacity .2s; }
+    .tile .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 4px 3px; background: linear-gradient(transparent, rgba(0,0,0,0.6)); color: #fff; font: 9px var(--mono); text-align: left; white-space: nowrap; overflow: hidden; }
+    .tile .bd { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 4px; background: var(--accent); color: #fff; font: 10px var(--mono); display: grid; place-items: center; }
+    .ready { margin-top: 12px; display: flex; align-items: center; gap: 8px; font: 12px var(--mono); color: var(--muted); }
+    #screen-printing { padding: 0 !important; display: none; }
+    #screen-printing.active { display: block; }
+    #screen-printing .col { padding-top: calc(28px + var(--safe-t)); }
+    .reset { margin-top: 10px; font: 12px var(--mono); color: var(--muted); min-height: 44px; align-self: flex-start; }
   </style>
 </head>
 <body>
   <!-- H1 · Start -->
-  <section id="screen-start" class="screen hunt-start active">
-    <div class="wrap">
-      <div>
-        <p class="eyebrow">A Phran Clan Christmas 2026</p>
-        <h1>Photo scavenger hunt</h1>
-      </div>
-      <p>Find all 8 shots on the list, then print your two favourites on one 4&times;6.</p>
-      <button id="start-btn" class="btn primary" data-go="list">Start the hunt</button>
-      <a class="link small" href="index.html">&lsaquo; Photo booth</a>
-    </div>
-  </section>
+  <section id="screen-start" class="screen active"><div class="col">
+    <div class="toplinks"><span class="tag">Photo hunt</span><span>Christmas 2026</span></div>
+    <h1 class="big">Photo scavenger hunt</h1>
+    <p class="intro">Find all eight. Then print your two favourites together on one 4×6 for your slipcase.</p>
+    <ol id="plist" class="plist"></ol>
+    <div class="spacer"></div>
+    <button class="cta" data-go="list"><span id="start-label">Start the hunt</span><span>→</span></button>
+    <a class="reset" href="index.html">← Photo booth</a>
+  </div></section>
 
-  <!-- H2 · List -->
-  <section id="screen-list" class="screen">
-    <div class="wrap">
-      <div class="bar2"><h2>The list</h2><span id="count" class="count">0 of 8 found</span></div>
-      <div class="progress"><i id="bar"></i></div>
-      <ul id="list" class="list"></ul>
-      <p class="note">Tap a line to take or choose its photo. Tap again to redo it.</p>
-      <button class="link small reset" data-act="reset">Start over</button>
-    </div>
-    <div class="dock"><button id="to-print" class="btn primary" data-go="print" disabled>Pick 2 to print</button></div>
-  </section>
+  <!-- H2 · Checklist -->
+  <section id="screen-list" class="screen"><div class="col">
+    <div class="toplinks"><button data-go="start">← Prompts</button><span>Photo hunt</span></div>
+    <h1 class="mid" id="list-title">Find them all</h1>
+    <div class="bar4"><i id="bar"></i></div>
+    <span class="mono" style="margin-top:8px;font-size:12px" id="count">0 of 8 found · tap a prompt to take its photo</span>
+    <div id="hl" class="hl"></div>
+    <div class="spacer"></div>
+    <button class="cta" id="to-print" data-go="print" disabled><span id="to-print-label">Find 2 more to print</span><span>→</span></button>
+    <button class="reset" data-act="reset" id="reset">Start over</button>
+  </div></section>
 
-  <!-- H3 · Pick two and print -->
-  <section id="screen-print" class="screen">
-    <div class="wrap">
-      <button class="link back" data-go="list">&lsaquo; The list</button>
-      <div class="preview"><canvas id="pv" width="590" height="874"></canvas></div>
-      <p id="hint" class="hint">Pick 2 photos. The first goes on top.</p>
+  <!-- H3 · Print your favourites -->
+  <section id="screen-print" class="screen"><div class="col" style="padding-left:0;padding-right:0">
+    <div style="padding:0 24px"><div class="toplinks"><button data-go="list">← Hunt</button><span>Photo hunt</span></div>
+    <h1 class="mid" style="font-size:28px;margin-top:6px">Print your favourites</h1></div>
+    <div class="pv"><button class="cell c0" data-cell="0"></button><button class="cell c1" data-cell="1"></button></div>
+    <div style="padding:0 24px">
+      <div class="hintrow"><div><b id="h3-title">Choose photo 1</b><span id="h3-hint">tap one of your hunt photos</span></div><button class="rm" data-act="remove" id="rm" style="visibility:hidden">Remove</button></div>
+      <div class="trayhead"><span>Your hunt photos</span><span id="found-label">0 of 8 found</span></div>
       <div id="tray" class="tray"></div>
     </div>
-    <div class="dock"><button id="print-btn" class="btn primary" data-act="make" disabled>Print</button></div>
-  </section>
-
-  <!-- Ready -->
-  <section id="screen-ready" class="screen status">
-    <div class="status-card">
-      <img id="ready-img" class="done-img" alt="Your 2-up print">
-      <h2>Ready to print</h2>
-      <p id="ready-text"></p>
-      <div class="status-actions">
-        <button class="btn primary" data-act="print">Print</button>
-        <button class="btn" data-go="print">Change photos</button>
-        <a id="save-link" class="link small" download="phran-clan-hunt.jpg">Save image</a>
-        <button class="link small" data-act="dialog">Use the print dialog instead</button>
-      </div>
+    <div class="spacer"></div>
+    <div style="padding:0 24px">
+      <div class="ready"><span class="dot"></span><span>SELPHY CP1500 · AirPrint · house Wi-Fi</span></div>
+      <button class="cta" style="margin-top:12px" id="print-btn" data-act="print" disabled><span id="print-label">Fill 2 more</span><span>→</span></button>
     </div>
-  </section>
+  </div></section>
+
+  <!-- Printing -->
+  <section id="screen-printing" class="screen"><div class="col" id="printing-root" style="display:grid;grid-template-rows:auto 1fr;gap:8px"></div></section>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <input id="file" type="file" accept="image/*" hidden>
