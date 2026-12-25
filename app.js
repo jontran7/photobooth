@@ -145,8 +145,8 @@ async function buildHome() {
 }
 
 // ---------- Camera ----------
-// Sizes a camera video so it covers the viewfinder edge to edge (centred, no bars), using the
-// stream's real size, then zooms in by S.zoom. 1x shows the camera's whole view inside the frame.
+// Sizes a camera video so it covers the viewfinder edge to edge (centred, no bars, never stretched),
+// then zooms in by S.zoom. 1x shows the camera's whole view inside the frame.
 // The iPad's front camera has one lens, so the zoom is digital unless Safari offers optical zoom.
 function fitVideo(v) {
   const vw = v.videoWidth, vh = v.videoHeight;
@@ -154,8 +154,9 @@ function fitVideo(v) {
   const parent = v.parentElement.getBoundingClientRect();
   if (!vw || !vh || !frame.width || !frame.height) return;
   const z = nativeZoom ? 1 : S.zoom;
-  const s = Math.max(frame.width / vw, frame.height / vh) * z;
-  const w = Math.ceil(vw * s) + 2, h = Math.ceil(vh * s) + 2; // +2 px hides any hairline at the edges
+  // The box is the frame (times the zoom) and the browser crops the picture to cover it (object-fit: cover),
+  // so it can never stretch, even when Safari reports the camera's size late or wrong (as after a restart).
+  const w = Math.ceil(frame.width * z) + 2, h = Math.ceil(frame.height * z) + 2; // +2 px hides any hairline at the edges
   const cx = frame.left + frame.width / 2 - parent.left, cy = frame.top + frame.height / 2 - parent.top;
   Object.assign(v.style, { width: w + 'px', height: h + 'px', left: cx - w / 2 + 'px', top: cy - h / 2 + 'px' });
   v.dataset.fit = fitKey(v);
@@ -338,9 +339,11 @@ async function capture() {
   const v = $('#booth-video');
   const vw = v.videoWidth, vh = v.videoHeight;
   const r = v.getBoundingClientRect(), f = $('#booth-frame').getBoundingClientRect();
-  const s = r.width / vw;
+  // the picture covers the video's box (object-fit: cover): its scale, and how far it spills past each edge
+  const s = Math.max(r.width / vw, r.height / vh);
+  const ox = (r.width - vw * s) / 2, oy = (r.height - vh * s) / 2;
   // the video is mirrored on screen, so measure the frame from the video's right edge
-  let sx = (r.right - f.right) / s, sy = (f.top - r.top) / s, sw = f.width / s, sh = f.height / s;
+  let sx = (r.right - f.right - ox) / s, sy = (f.top - r.top - oy) / s, sw = f.width / s, sh = f.height / s;
   sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(sw, vw - sx); sh = Math.min(sh, vh - sy);
   const k = Math.min(1, MAX_EDGE / sw);
   const c = document.createElement('canvas');

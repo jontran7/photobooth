@@ -106,8 +106,8 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 .frame { position: absolute; left: var(--fx); top: var(--fy); width: var(--fw); height: var(--fh); }
 #screen-warm .frame { border: 1px solid var(--ink); background: #ebe9e3; overflow: hidden; }
 #screen-warm.ready .frame { border-color: rgba(255,255,255,0.9); background: #26262b; }
-/* Camera videos are sized in app.js (fitVideo) to cover their box edge to edge, without relying on object-fit. */
-#warm-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; max-width: none; opacity: 0; transition: opacity .9s; }
+/* Camera videos are sized in app.js (fitVideo) to the frame times the zoom; object-fit: cover crops without stretching. */
+#warm-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; max-width: none; opacity: 0; transition: opacity .9s; }
 #screen-warm.ready #warm-video { opacity: 1; }
 .mirror { transform: scaleX(-1); }
 .warming { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
@@ -154,7 +154,7 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 
 /* ---------- Booth ---------- */
 #screen-booth { background: #0b0b0c; color: #fff; }
-#booth-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; max-width: none; }
+#booth-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; max-width: none; }
 #screen-booth .frame { border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 0 0 2000px rgba(8,8,10,0.72); display: grid; place-items: center; pointer-events: none; }
 .count { font-size: clamp(140px, 26vw, 220px); font-weight: 200; line-height: 1; letter-spacing: -0.04em; animation: count 1s ease-out both; }
 @keyframes count { 0% { opacity: 0; transform: scale(1.08); } 20% { opacity: 1; } 100% { opacity: .9; transform: scale(1); } }
