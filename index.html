@@ -19,7 +19,7 @@
 <body>
   <!-- Home -->
   <section id="screen-home" class="screen active">
-    <div id="reel" class="reel hidden" aria-hidden="true">
+    <div id="reel" class="reel hidden" data-act="gallery" role="button" aria-label="Open the gallery">
       <div class="lane l"></div>
       <div class="lane r"></div>
     </div>
@@ -30,15 +30,38 @@
     </div>
     <div class="home-low">
       <div class="lead">
-        <span class="eyebrow">A Phran Clan Christmas 2026</span>
+        <span class="eyebrow" id="lead-eyebrow">A Phran Clan Christmas 2026</span>
         <span id="lead-sub" class="sub">Take four, print your favourites.</span>
       </div>
-      <nav class="rows">
+      <!-- iPad home (from the design): take photos, view gallery -->
+      <nav class="rows ipad-only">
         <button class="row" data-act="take"><span class="n">01</span><span class="t">Take photos</span><span class="arrow">→</span></button>
-        <button class="row" data-act="upload"><span class="n">02</span><span class="t">Print my photos</span><span class="arrow">→</span></button>
-        <a class="row" href="hunt.html"><span class="n">03</span><span class="t">Photo scavenger hunt</span><span class="arrow">→</span></a>
+        <button class="row" data-act="gallery"><span class="n">02</span><span class="t">View gallery</span><span class="arrow">→</span></button>
+      </nav>
+      <!-- Phones (narrow screens, or this page opened with #print): print from the camera roll, or the hunt -->
+      <nav class="rows phone-only">
+        <button class="row" data-act="upload"><span class="n">01</span><span class="t">Print my photos<span class="s">4×6 prints on the SELPHY</span></span><span class="arrow">→</span></button>
+        <a class="row" href="hunt.html"><span class="n">02</span><span class="t">Photo scavenger hunt<span class="s">find 8, print your favourites</span></span><span class="arrow">→</span></a>
       </nav>
       <div class="status"><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span><span class="sep"></span><span id="shots-count">ready</span></div>
+    </div>
+  </section>
+
+  <!-- Gallery (photos taken on this iPad) -->
+  <section id="screen-gallery" class="screen">
+    <div class="toplinks">
+      <button data-act="home">← Back</button>
+      <span id="gal-count"></span>
+    </div>
+    <div class="h" style="margin-top:16px"><span class="mono">02</span><h1>Gallery</h1></div>
+    <p class="mono" style="margin:10px 0 0">Tap up to 4 photos to print them again</p>
+    <div id="gal" class="gal choosing"></div>
+    <p id="gal-empty" class="galempty hidden">No photos yet. Take some in the booth and they’ll show up here.</p>
+    <div class="printbar">
+      <div class="line">
+        <div class="hintx"><b id="gal-title">Choose photos</b><span id="gal-hint">0 of 4 chosen</span></div>
+        <button class="go" id="gal-go" data-act="gal-go" disabled><span class="lab">Next</span><span class="arrow">→</span></button>
+      </div>
     </div>
   </section>
 
@@ -103,7 +126,7 @@
         <div class="hintx"><b id="hint-title">Choose how to print</b><span id="hint">Then tap the photos to use</span></div>
         <button class="go" id="print-btn" data-act="print" disabled><span class="lab" id="print-label">Print</span><span class="arrow">→</span></button>
       </div>
-      <div class="status"><span id="summary" style="color:#121214">Choose how to print</span><span class="sep"></span><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span></div>
+      <div class="status"><span id="summary" style="color:#121214">Choose how to print</span><span class="sep"></span><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span><button id="share-btn" class="sharelink hidden" data-act="share">Print not opening? Share instead</button></div>
     </div>
   </section>
 

@@ -36,25 +36,27 @@ export const LAYOUTS = {
   // One photo, as big as the paper allows, with a thin white border.
   single: { need: 1, draw(ctx, [a]) { sideways(ctx); cover(ctx, a, 50, 50, H - 100, W - 100, 0.45); } },
 
-  // Four photos in a 2 x 2 grid across the long side.
+  // Four full 4:3 photos in a 2 x 2 grid, centred on the portrait sheet with even white space above and below.
   grid: { need: 4, draw(ctx, p) {
-    sideways(ctx);
-    const m = 50, g = 28, cw = (H - 2 * m - g) / 2, ch = (W - 2 * m - g) / 2;
-    p.forEach((img, i) => cover(ctx, img, m + (i % 2) * (cw + g), m + Math.floor(i / 2) * (ch + g), cw, ch, 0.45));
+    const m = 50, g = 28, cw = (W - 2 * m - g) / 2, ch = cw * 0.75;
+    const top = (H - (2 * ch + g)) / 2;
+    p.forEach((img, i) => cover(ctx, img, m + (i % 2) * (cw + g), top + Math.floor(i / 2) * (ch + g), cw, ch, 0.5));
   } },
 
-  // Three photos down a 2 x 6 strip, printed twice side by side, to cut apart.
-  strip: { need: 3, draw(ctx, p) {
-    const half = W / 2, sx = 44, pw = half - 2 * sx, ph = pw * 0.75, top = 56, g = 22;
+  // Four photos down a 2 x 6 strip, printed twice side by side, to cut apart.
+  strip: { need: 4, draw(ctx, p) {
+    const half = W / 2, sx = 52, pw = half - 2 * sx, ph = pw * 0.75, top = 48, g = 18;
     for (const ox of [0, half]) {
       p.forEach((img, i) => cover(ctx, img, ox + sx, top + i * (ph + g), pw, ph, 0.45));
-      const ty = top + 3 * ph + 2 * g;
+      const ty = top + 4 * ph + 3 * g; // about 0.6 in left below the photos
+      const title = 'A Phran Clan Christmas 2026';
+      let fs = 40;
+      ctx.font = `300 ${fs}px ${SANS}`;
+      while (ctx.measureText(title).width > pw && fs > 20) { fs -= 1; ctx.font = `300 ${fs}px ${SANS}`; }
       ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.font = `300 46px ${SANS}`;
-      ctx.fillText('A Phran Clan', ox + sx, ty + 150);
-      ctx.fillText('Christmas 2026', ox + sx, ty + 206);
-      ctx.fillStyle = MUTED; ctx.font = `400 24px ${MONO}`;
-      ctx.fillText(dateText(), ox + sx, ty + 262);
+      ctx.fillText(title, ox + sx, ty + 78);
+      ctx.fillStyle = MUTED; ctx.font = `400 22px ${MONO}`;
+      ctx.fillText(dateText(), ox + sx, ty + 120);
     }
     // small cut marks at the top and bottom of the centre line
     ctx.strokeStyle = '#c4c4c4'; ctx.lineWidth = 2;

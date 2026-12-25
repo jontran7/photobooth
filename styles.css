@@ -66,6 +66,18 @@ img { display: block; }
 .eyebrow { font: 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .lead .sub { font-size: 17px; color: var(--soft); }
 
+/* iPad home vs phone home */
+.phone-only { display: none; }
+body.phone .phone-only { display: flex; }
+body.phone .ipad-only { display: none; }
+.reel { cursor: pointer; }
+
+/* ---------- Gallery ---------- */
+#screen-gallery { padding: calc(40px + var(--safe-t)) clamp(20px, 7.7vw, 64px) calc(32px + var(--safe-b)); overflow-y: auto; }
+.gal { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; padding: 0 10px; }
+.galempty { margin-top: 40px; color: var(--soft); font-size: 17px; }
+@media (max-width: 600px) { .gal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } }
+
 /* ---------- Camera warm-up (light to dark) ---------- */
 .fade { transition: background-color .9s ease, color .9s ease, border-color .9s ease, opacity .9s ease; }
 #screen-warm { background: var(--paper); color: var(--ink); }
@@ -166,6 +178,7 @@ img { display: block; }
 .hintx { display: flex; flex-direction: column; gap: 3px; }
 .hintx b { font-weight: 400; font-size: 17px; }
 .hintx span { font: 12px var(--mono); color: var(--muted); }
+.sharelink { margin-left: auto; font: 13px var(--mono); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
 .addmore { font: 13px var(--mono); color: var(--ink); min-height: 44px; }
 
 /* ---------- Printing ---------- */

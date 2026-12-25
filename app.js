@@ -1,5 +1,5 @@
 import { renderPrint, LAYOUTS } from './render.js';
-import { printBlobs } from './print.js';
+import { printBlobs, preparePrint, printPrepared } from './print.js';
 import { mountPrinting } from './printing.js';
 
 const $ = (s) => document.querySelector(s);
@@ -60,12 +60,15 @@ async function saveShot(blob) {
   try { const d = await db(); d.transaction('shots', 'readwrite').objectStore('shots').put(blob, Date.now() + Math.random()); } catch {}
 }
 async function recentShots(n = 12) {
+  return (await recentEntries(n)).map((e) => e.blob);
+}
+async function recentEntries(n = 200) {
   try {
     const d = await db();
     return await new Promise((res) => {
       const out = [];
       const req = d.transaction('shots').objectStore('shots').openCursor(null, 'prev');
-      req.onsuccess = () => { const c = req.result; if (c && out.length < n) { out.push(c.value); c.continue(); } else res(out); };
+      req.onsuccess = () => { const c = req.result; if (c && out.length < n) { out.push({ key: c.key, blob: c.value }); c.continue(); } else res(out); };
       req.onerror = () => res(out);
     });
   } catch { return []; }
@@ -89,7 +92,10 @@ async function buildHome() {
     document.querySelector('.lane.l').innerHTML = lane(a);
     document.querySelector('.lane.r').innerHTML = lane(b.length ? b : a);
   }
-  $('#lead-sub').textContent = n ? `${n} photo${n === 1 ? '' : 's'} so far · take four, print your favourites` : 'Take four, print your favourites.';
+  const phone = document.body.classList.contains('phone');
+  $('#lead-eyebrow').textContent = useReel && !phone ? 'From the gallery' : 'A Phran Clan Christmas 2026';
+  $('#lead-sub').textContent = phone ? 'Print photos from your phone on the SELPHY.'
+    : useReel ? `${n} photos so far · tap the reel to see them all` : 'Take four, print your favourites.';
   $('#shots-count').textContent = 'ready';
 }
 
@@ -235,13 +241,13 @@ async function capture() {
 const MODES = {
   single: { name: 'Separate', desc: (n) => `pick 1–${n} · one print each`, min: 1, max: 4 },
   grid: { name: 'Grid of 4', desc: () => 'pick the order · 1 print', min: 4, max: 4 },
-  strip: { name: 'Double photostrip', desc: () => 'pick 3 · 1 print', min: 3, max: 3 },
+  strip: { name: 'Double photostrip', desc: () => 'pick the order · 1 print', min: 4, max: 4 },
   twoup: { name: 'Two on one', desc: () => 'pick 2 · 1 print', min: 2, max: 2 },
 };
 const ICONS = {
   single: '<span class="pc sm" style="grid-template-rows:24px"><i></i></span><span class="pc sm" style="grid-template-rows:24px"><i></i></span><span class="pc sm" style="grid-template-rows:24px"><i></i></span>',
   grid: '<span class="pc" style="grid-template-columns:repeat(2,1fr);grid-template-rows:18px 18px"><i></i><i></i><i></i><i></i></span>',
-  strip: '<span class="pc" style="grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,13px);gap:3px 4px"><i></i><i></i><i></i><i></i><i></i><i></i></span>',
+  strip: '<span class="pc" style="grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,9px);gap:3px 4px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>',
   twoup: '<span class="pc" style="grid-template-rows:20px 20px;gap:4px"><i></i><i></i></span>',
 };
 
@@ -297,6 +303,7 @@ function renderSelect() {
   const ready = S.mode && k >= cfg.min;
   $('#print-label').textContent = S.mode === 'single' && k > 1 ? `Print ${k}` : 'Print';
   $('#print-btn').disabled = !(ready && S.blobs);
+  $('#share-btn').classList.toggle('hidden', !(ready && S.blobs));
   if (ready && !S.blobs) prerender();
 }
 
@@ -310,7 +317,9 @@ async function prerender() {
     : [await renderPrint(S.mode, picked)];
   if (seq !== renderSeq) return;
   S.blobs = blobs;
+  preparePrint(blobs);
   $('#print-btn').disabled = false;
+  $('#share-btn').classList.remove('hidden');
 }
 
 function pick(i) {
@@ -323,10 +332,12 @@ function pick(i) {
   renderSelect();
 }
 
-async function doPrint() {
+// Print opens AirPrint's print options straight away; "Share instead" is the backup.
+async function doPrint(viaShare = false) {
   if (!S.blobs) return;
   const blobs = S.blobs;
-  const r = await printBlobs(blobs);
+  let r = viaShare ? 'failed' : printPrepared();
+  if (r === 'failed') r = await printBlobs(blobs);
   if (r === 'cancelled') return;
   if (r === 'failed') { toast('Printing isn’t available here.'); return; }
   const urls = blobs.map((b) => URL.createObjectURL(b));
@@ -340,6 +351,55 @@ function goHome() {
   if (printing) { printing.stop(); printing = null; }
   buildHome();
   show('home');
+}
+
+// ---------- Gallery: every booth photo taken on this iPad ----------
+const G = { items: [], picks: [] };
+async function openGallery() {
+  G.items.forEach((it) => URL.revokeObjectURL(it.url));
+  const entries = await recentEntries(200);
+  G.items = entries.map((e) => ({ blob: e.blob, url: URL.createObjectURL(e.blob) }));
+  G.picks = [];
+  $('#gal-count').textContent = G.items.length ? `${G.items.length} photo${G.items.length === 1 ? '' : 's'}` : '';
+  $('#gal-empty').classList.toggle('hidden', G.items.length > 0);
+  $('#gal').innerHTML = G.items.map((it, i) => `<div class="shot drop" style="animation-delay:${Math.min(i, 9) * 0.05}s">
+      <div class="pic" style="background-image:url('${it.url}')"></div>
+      <button data-gpick="${i}" aria-pressed="false" aria-label="Choose photo ${i + 1}"><span class="badge"></span></button>
+    </div>`).join('');
+  renderGallery();
+  show('gallery');
+  $('#screen-gallery').scrollTop = 0;
+}
+function renderGallery() {
+  const k = G.picks.length;
+  $('#gal').querySelectorAll('.shot').forEach((el, i) => {
+    const at = G.picks.indexOf(i), on = at >= 0;
+    el.classList.toggle('on', on);
+    el.classList.toggle('dim', !on && k >= 4);
+    el.querySelector('button').setAttribute('aria-pressed', on);
+    el.querySelector('.badge').textContent = on ? at + 1 : '';
+  });
+  $('#gal-title').textContent = k ? `${k} photo${k > 1 ? 's' : ''} chosen` : 'Choose photos';
+  $('#gal-hint').textContent = `${k} of 4 · then choose how to print`;
+  $('#gal-go').disabled = !k;
+}
+function galPick(i) {
+  const at = G.picks.indexOf(i);
+  if (at >= 0) G.picks.splice(at, 1);
+  else if (G.picks.length < 4) G.picks.push(i);
+  else { toast('Up to 4 at a time · tap one to take it out'); return; }
+  renderGallery();
+}
+async function galGo() {
+  const photos = [];
+  for (const i of G.picks) {
+    const it = G.items[i];
+    const img = new Image(); img.src = it.url;
+    try { await img.decode(); } catch { continue; }
+    const blob = it.blob;
+    photos.push({ img, blob, url: URL.createObjectURL(blob) });
+  }
+  if (photos.length) openSelect(photos, 'gallery');
 }
 
 // ---------- Upload ----------
@@ -369,6 +429,8 @@ function pickFiles() { const f = $('#file'); f.value = ''; f.click(); }
 document.addEventListener('click', (e) => {
   const pk = e.target.closest('[data-pick]');
   if (pk) return pick(Number(pk.dataset.pick));
+  const gp = e.target.closest('[data-gpick]');
+  if (gp) return galPick(Number(gp.dataset.gpick));
   const zm = e.target.closest('[data-zoom]');
   if (zm) return setZoom(Number(zm.dataset.zoom));
   const md = e.target.closest('[data-mode]');
@@ -385,11 +447,18 @@ document.addEventListener('click', (e) => {
     'retake-all': () => runBooth(),
     choose: () => { stopCamera(); openSelect(booth.shots.slice(), 'booth'); },
     'select-back': goHome,
-    redo: () => { if (S.source === 'booth') { openWarm(); } else pickFiles(); },
-    print: doPrint,
+    redo: () => { if (S.source === 'booth') openWarm(); else if (S.source === 'gallery') openGallery(); else pickFiles(); },
+    gallery: openGallery,
+    'gal-go': galGo,
+    print: () => doPrint(),
+    share: () => doPrint(true),
   })[a.dataset.act]?.();
 });
 
+// Phones get the print-from-camera-roll home; the iPad gets the booth home from the design.
+function setDevice() { document.body.classList.toggle('phone', location.hash === '#print' || Math.min(screen.width, screen.height) < 600); }
+setDevice();
+addEventListener('hashchange', () => { setDevice(); buildHome(); });
 buildHome();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__booth = { S, renderSelect, openSelect };

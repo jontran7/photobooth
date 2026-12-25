@@ -1,5 +1,5 @@
 import { renderPrint } from './render.js';
-import { printBlobs } from './print.js';
+import { printBlobs, preparePrint, printPrepared } from './print.js';
 import { mountPrinting } from './printing.js';
 
 const PROMPTS = [
@@ -158,14 +158,17 @@ async function prerender() {
   const blob = await renderPrint('twoup', P.fills.map((i) => photos[i].img));
   if (s !== seq) return;
   P.blob = blob;
+  preparePrint([blob]);
   $('#print-label').textContent = 'Print 1 sheet';
   $('#print-btn').disabled = false;
 }
 
-async function doPrint() {
+// Print opens AirPrint's print options straight away; the share menu is the backup.
+async function doPrint(viaShare = false) {
   if (!P.blob) return;
   const blob = P.blob;
-  const r = await printBlobs([blob], 'phran-clan-hunt');
+  let r = viaShare ? 'failed' : printPrepared();
+  if (r === 'failed') r = await printBlobs([blob], 'phran-clan-hunt');
   if (r === 'cancelled') return;
   if (r === 'failed') { toast('Printing isn’t available here.'); return; }
   const url = URL.createObjectURL(blob);
@@ -181,6 +184,7 @@ document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]'); if (go && !go.disabled) { if (printing) { printing.stop(); printing = null; } return show(go.dataset.go); }
   const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
   if (a.dataset.act === 'print') doPrint();
+  if (a.dataset.act === 'share') doPrint(true);
   if (a.dataset.act === 'remove' && P.sel !== null) { const f = P.fills.slice(); f[P.sel] = null; setFills(f, P.sel, null); }
   if (a.dataset.act === 'reset') {
     if (!a.dataset.armed) {

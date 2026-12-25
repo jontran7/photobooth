@@ -26,27 +26,46 @@ export async function printBlobs(blobs, base = 'phran-clan-print') {
   return printDialog(blobs);
 }
 
-let sheet;
-export async function printDialog(blobs) {
-  if (!sheet) {
-    sheet = document.createElement('div');
-    sheet.id = 'print-sheet';
-    document.body.append(sheet);
-    const style = document.createElement('style');
-    style.textContent = `
-      #print-sheet { display: none; }
-      @media print {
-        @page { size: 100mm 148mm; margin: 0; }
-        html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
-        body > *:not(#print-sheet) { display: none !important; }
-        #print-sheet { display: block !important; }
-        #print-sheet img { width: 100mm; height: 148mm; object-fit: cover; display: block; break-after: page; }
-      }`;
-    document.head.append(style);
-  }
+// AirPrint directly: the finished prints are laid out as 100 x 148 mm pages ahead of time,
+// so a tap on Print can open iPadOS's print options at once (the SELPHY is remembered after the first print).
+let sheet, sheetUrls = [];
+function ensureSheet() {
+  if (sheet) return;
+  sheet = document.createElement('div');
+  sheet.id = 'print-sheet';
+  sheet.setAttribute('aria-hidden', 'true');
+  document.body.append(sheet);
+  const style = document.createElement('style');
+  style.textContent = `
+    #print-sheet { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+    @media print {
+      @page { size: 100mm 148mm; margin: 0; }
+      html, body { background: #fff !important; height: auto !important; overflow: visible !important; margin: 0 !important; }
+      body > *:not(#print-sheet) { display: none !important; }
+      #print-sheet { position: static; display: block !important; width: auto; height: auto; overflow: visible; }
+      #print-sheet img { width: 100mm; height: 148mm; object-fit: cover; display: block; break-after: page; page-break-after: always; }
+      #print-sheet img:last-child { break-after: auto; page-break-after: auto; }
+    }`;
+  document.head.append(style);
+}
+
+// Call as soon as the prints are rendered, before the tap.
+export function preparePrint(blobs) {
+  ensureSheet();
+  sheetUrls.forEach((u) => URL.revokeObjectURL(u));
+  sheetUrls = blobs.map((b) => URL.createObjectURL(b));
   sheet.innerHTML = '';
-  const urls = blobs.map((b) => URL.createObjectURL(b));
-  for (const u of urls) { const img = new Image(); img.src = u; img.alt = ''; sheet.append(img); try { await img.decode(); } catch {} }
-  setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 120000);
+  for (const u of sheetUrls) { const img = new Image(); img.src = u; img.alt = ''; img.decoding = 'sync'; sheet.append(img); }
+}
+
+// Call straight from the tap. Returns 'dialog' or 'failed'.
+export function printPrepared() {
+  if (!sheet || !sheet.children.length || typeof window.print !== 'function') return 'failed';
   try { window.print(); return 'dialog'; } catch { return 'failed'; }
+}
+
+export async function printDialog(blobs) {
+  preparePrint(blobs);
+  await Promise.all([...sheet.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+  return printPrepared();
 }
