@@ -30,7 +30,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
         <li><div class="top"><span class="mono">03</span><span class="nm">Ready to pick up</span></div></li>
       </ol>
       <button class="home-in hidden" data-home></button>
-      <p class="pnote">About a minute per print.</p>
+      <p class="pnote">Takes about a minute for each print.</p>
     </div>`;
   const $ = (s) => root.querySelector(s);
   const steps = [...root.querySelectorAll('.steps li')];
@@ -126,6 +126,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
   function countdown() {
     let s = secs;
     homeBtn.classList.remove('hidden');
+    root.querySelector('.pnote')?.classList.add('hidden'); // the note goes once "Returning to home" shows
     const show = () => { homeBtn.textContent = `${homeLabel} in ${s}s`; };
     show();
     tick = setInterval(() => { s--; if (s <= 0) { stop(); onHome(); } else show(); }, 1000);
