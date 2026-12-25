@@ -158,6 +158,21 @@ function fitVideo(v) {
   const w = Math.ceil(vw * s) + 2, h = Math.ceil(vh * s) + 2; // +2 px hides any hairline at the edges
   const cx = frame.left + frame.width / 2 - parent.left, cy = frame.top + frame.height / 2 - parent.top;
   Object.assign(v.style, { width: w + 'px', height: h + 'px', left: cx - w / 2 + 'px', top: cy - h / 2 + 'px' });
+  v.dataset.fit = fitKey(v);
+}
+const fitKey = (v) => {
+  const f = (v.id === 'warm-video' ? v.parentElement : $('#booth-frame')).getBoundingClientRect();
+  return [v.videoWidth, v.videoHeight, Math.round(f.width), Math.round(f.height), Math.round(f.left), Math.round(f.top), S.zoom].join(',');
+};
+// Safari doesn't always say when the camera's picture changes shape (it can start landscape and turn portrait
+// a moment later), which left the video stretched. While the camera is on, check a few times a second.
+let fitWatch = null;
+function watchFit() {
+  clearInterval(fitWatch);
+  fitWatch = setInterval(() => {
+    if (!stream) { clearInterval(fitWatch); return; }
+    for (const v of [$('#warm-video'), $('#booth-video')]) if (v.videoWidth && v.offsetParent && v.dataset.fit !== fitKey(v)) fitVideo(v);
+  }, 300);
 }
 let nativeZoom = null; // { min, max } when the camera can zoom itself
 async function setZoom(z) {
@@ -190,6 +205,22 @@ async function startCamera() {
     nativeZoom = cap && cap.zoom && cap.zoom.max >= cap.zoom.min * 2 ? { min: cap.zoom.min, max: cap.zoom.max } : null;
   } catch { nativeZoom = null; }
   await setZoom(S.zoom);
+  watchFit();
+}
+// "Reset camera": stop it and start it again, without reloading the page
+async function resetCamera() {
+  const w = $('#screen-warm');
+  $('#cam-status').textContent = 'Restarting camera…';
+  w.classList.remove('ready');
+  $('.warming').classList.remove('hidden');
+  try { await startCamera(); } catch {
+    return camError('This device could not start its camera.');
+  }
+  await sleep(700);
+  if (document.body.dataset.screen !== 'warm') return;
+  w.classList.add('ready');
+  $('#cam-status').textContent = 'Camera ready';
+  show('warm');
 }
 function stopCamera() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -605,6 +636,7 @@ document.addEventListener('click', (e) => {
     upload: pickFiles,
     home: goHome,
     start: () => runBooth(),
+    'cam-reset': () => resetCamera(),
     'booth-close': goHome,
     timer: () => { const o = [3, 5, 10]; S.timer = o[(o.indexOf(S.timer) + 1) % o.length]; $('#timer').textContent = S.timer + 's'; },
     'retake-all': () => runBooth(),
