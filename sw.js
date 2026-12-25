@@ -1,10 +1,11 @@
 // Keeps the app working with no internet once it has been opened (iPad Home Screen app).
 // Bump VERSION whenever you change any file, so devices pick up the new copy.
-const VERSION = 'phran-2026-55';
+const VERSION = 'phran-2026-56';
 const FILES = ['./', 'index.html', 'hunt.html', 'app.js', 'hunt.js', 'print.js', 'printing.js', 'render.js',
   'styles.css', 'favicon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'doodles.js',
   'doodles/christmas-tree.svg', 'doodles/ornament.svg', 'doodles/stocking.svg', 'doodles/gift.svg', 'doodles/candy-cane.svg',
-  'doodles/gingerbread-man.svg', 'doodles/snowman.svg', 'doodles/hot-cocoa.svg', 'doodles/wreath.svg', 'doodles/festive-camera.svg', 'doodles/printer.svg', 'doodles/phone.svg'];
+  'doodles/gingerbread-man.svg', 'doodles/snowman.svg', 'doodles/hot-cocoa.svg', 'doodles/wreath.svg', 'doodles/festive-camera.svg', 'doodles/printer.svg', 'doodles/phone.svg',
+  'doodles/print-paper.svg', 'doodles/print-y.svg', 'doodles/print-m.svg', 'doodles/print-c.svg', 'doodles/print-k.svg'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (e) => {

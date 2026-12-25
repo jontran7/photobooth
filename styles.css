@@ -246,20 +246,25 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 .printer:is(.is-waking, .is-settling) .pbox .slot::after { animation: ssweep 1.6s cubic-bezier(.5,0,.3,1) infinite; }
 .printer.is-waking .pbox .slot::after { opacity: 1; transition-duration: .3s; }
 @keyframes ssweep { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
-.sheet { position: absolute; left: 92px; top: 0; width: 216px; height: 324px; background: #fbfaf7; padding: 10px; overflow: hidden; display: grid; gap: 8px 12px; }
-.sheet.live { z-index: 2; box-shadow: 0 14px 34px rgba(20,20,30,0.14); }
-.sheet .ink { background: #fbfaf7; transition: background-color 1.5s ease; }
-.sheet img.final { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .8s ease; }
-@keyframes pass { 0%, 10% { transform: translateY(-300px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(-70px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(-300px); } }
-@keyframes pass1 { 0%, 10% { transform: translateY(-300px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(-70px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(-300px); } }
-@keyframes pass2 { 0%, 10% { transform: translateY(-300px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(-70px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(-300px); } }
-@keyframes pass3 { 0%, 10% { transform: translateY(-300px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(-70px); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(-300px); } }
-@keyframes glossEject { 0% { transform: translateY(-300px); animation-timing-function: cubic-bezier(.45,0,.75,.75); } 61% { transform: translateY(-70px); animation-timing-function: cubic-bezier(.25,.5,.25,1); } 100% { transform: translateY(0); } }
+.pout { --sh: 223px; }
+/* the print: the hand-drawn illustration (doodles/print-*.svg, 722 × 732, its frame at 7,8 to 674,697),
+   one layer per ink; the sheet's box is the drawn frame, the pink shadow spills outside it */
+.sheet { position: absolute; left: 92px; top: 0; width: 216px; height: var(--sh); }
+.sheet.live { z-index: 2; }
+.sheet .lay { position: absolute; left: -2.3px; top: -2.6px; width: 233.8px; height: auto; max-width: none; opacity: 0; transition: opacity 1.5s linear; pointer-events: none; }
+.sheet .lay.paper { opacity: 1; filter: drop-shadow(0 12px 22px rgba(20,20,30,0.13)); }
+.sheet .lay.on { opacity: 1; }
+.sheet .gloss { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+@keyframes pass { 0%, 10% { transform: translateY(calc(var(--sh) * -0.926)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(calc(var(--sh) * -0.216)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(calc(var(--sh) * -0.926)); } }
+@keyframes pass1 { 0%, 10% { transform: translateY(calc(var(--sh) * -0.926)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(calc(var(--sh) * -0.216)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(calc(var(--sh) * -0.926)); } }
+@keyframes pass2 { 0%, 10% { transform: translateY(calc(var(--sh) * -0.926)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(calc(var(--sh) * -0.216)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(calc(var(--sh) * -0.926)); } }
+@keyframes pass3 { 0%, 10% { transform: translateY(calc(var(--sh) * -0.926)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 50% { transform: translateY(calc(var(--sh) * -0.216)); animation-timing-function: cubic-bezier(.5,0,.3,1); } 90%, 100% { transform: translateY(calc(var(--sh) * -0.926)); } }
+@keyframes glossEject { 0% { transform: translateY(calc(var(--sh) * -0.926)); animation-timing-function: cubic-bezier(.45,0,.75,.75); } 61% { transform: translateY(calc(var(--sh) * -0.216)); animation-timing-function: cubic-bezier(.25,.5,.25,1); } 100% { transform: translateY(0); } }
 @keyframes sheen { 0% { transform: translateX(-110px) rotate(18deg); } 100% { transform: translateX(290px) rotate(18deg); } }
 .sheen { position: absolute; top: -40px; bottom: -40px; left: 0; width: 60px; background: rgba(255,255,255,0.55); filter: blur(6px); opacity: 0; animation: sheen 2s ease-in-out infinite; transition: opacity .8s; }
 @keyframes fall { 0% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.45,0,.85,.55); } 70% { translate: var(--x) 60px; rotate: var(--r); animation-timing-function: cubic-bezier(.2,.6,.35,1); } 83% { translate: var(--x) 56px; rotate: var(--r); } 100% { translate: var(--x) 60px; rotate: var(--r); } }
 @keyframes shrink { from { scale: 1; } to { scale: .8; } }
-.landed { transform-origin: top center; box-shadow: 0 1px 3px rgba(20,20,30,.24), 0 3px 8px rgba(20,20,30,.08); animation: fall 1.5s both, shrink .75s cubic-bezier(.3,.6,.25,1) .3s both; }
+.landed { transform-origin: top center; animation: fall 1.5s both, shrink .75s cubic-bezier(.3,.6,.25,1) .3s both; }
 .steps { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--rule); }
 .steps li { display: flex; flex-direction: column; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .steps .top { display: flex; align-items: baseline; gap: 18px; }
