@@ -19,7 +19,8 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
   const total = Math.max(1, urls.length);
   root.innerHTML = `
     <div class="printer" aria-hidden="true">
-      <div class="pbox"><span class="slot"></span><span class="light pulse"></span></div>
+      <div class="pbox"><span class="ring"></span><span class="ring"></span><span class="slot"></span><span class="light pulse"></span></div>
+      <div class="sending"><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sipad"></span></div>
       <div class="pout"><div class="sheet live" style="transform:translateY(-330px)"></div></div>
     </div>
     <div style="display:flex;flex-direction:column">
@@ -34,7 +35,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
     </div>`;
   const $ = (s) => root.querySelector(s);
   const steps = [...root.querySelectorAll('.steps li')];
-  const live = $('.sheet.live'), pout = $('.pout'), light = $('.light');
+  const live = $('.sheet.live'), pout = $('.pout'), light = $('.light'), printer = $('.printer');
   const passEls = [...root.querySelectorAll('.passes span')];
   const homeBtn = $('[data-home]');
 
@@ -60,11 +61,16 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
 
   fillSheet(live, urls[0]);
   setPass(0);
+  // While the job travels to the SELPHY: dots stream up from a little iPad into the printer.
+  // As the paper loads: the printer hums, rings pulse out and a glow sweeps the slot, until the first pass.
+  printer.classList.add('is-sending');
   for (let j = 0; j < total; j++) {
     const base = DELAY + j * P;
     const feed = base - 1200 - FEED;
     // a blank sheet slides up into the paper tray from below...
     at(feed, () => {
+      printer.classList.remove('is-sending');
+      printer.classList.add('is-waking');
       fillSheet(live, urls[j]);
       live.style.animation = 'none';
       live.style.transition = 'none';
@@ -89,6 +95,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
     // yellow, magenta, cyan: one slow pass each, then a short rest while the ink changes
     for (let k = 0; k < 3; k++) {
       at(base + k * STEP, () => {
+        if (k === 0) printer.classList.remove('is-waking'); // the paper is in: printing starts
         live.style.transition = 'none';
         // a different keyframes name for each pass, so Safari always replays the move
         live.style.animation = `pass${k + 1} ${PASS / 1000}s linear 1 both`;
