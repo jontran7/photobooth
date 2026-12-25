@@ -78,7 +78,7 @@ function renderList() {
   $('#count').textContent = `${n} of ${N} found · tap a prompt to take its photo`;
   $('#bar').style.width = (n / N * 100) + '%';
   $('#to-print').disabled = n < N;
-  $('#to-print-label').textContent = n === N ? 'Print your scavenger hunt' : `Find ${N - n} more to claim the reward`;
+  $('#to-print-label').textContent = n === N ? 'Review your hunt' : `Find ${N - n} more`;
   $('#hl').innerHTML = PROMPTS.map(([t], i) => {
     const p = photos[i];
     return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
