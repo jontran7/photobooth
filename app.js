@@ -463,7 +463,7 @@ async function passHash(code) {
 }
 function openPasscode() {
   $('#pc-input').value = '';
-  $('#pc-hint').textContent = 'Enter the passcode to delete every photo on this iPad.';
+  $('#pc-hint').textContent = 'Enter the passcode to clear the gallery';
   $('#pc-hint').classList.remove('bad');
   $('#passcode').classList.remove('hidden');
   setTimeout(() => $('#pc-input').focus(), 50);

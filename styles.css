@@ -300,6 +300,6 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 .pc-card input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .pc-acts { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
 .pc-acts button { min-height: 48px; font-size: 17px; color: var(--muted); }
-.pc-acts .pc-go { padding: 0 20px; background: var(--ink); color: #fff; }
+.pc-acts .pc-go { padding: 0 20px; background: #9b1c1c; color: #fff; } /* dark red: this deletes photos */
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .pc-card.shake { animation: shake .35s ease-in-out; }
