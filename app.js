@@ -1,4 +1,4 @@
-import { renderPrint, LAYOUTS } from './render.js';
+import { renderPrint, LAYOUTS, PHOTO_RATIO } from './render.js';
 import { printBlobs, preparePrint, printPrepared } from './print.js';
 import { mountPrinting } from './printing.js';
 
@@ -30,7 +30,7 @@ function toast(msg, ms = 2600) {
   clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms);
 }
 
-// ---------- Frame geometry (the 4:3 viewfinder, same spot on both camera screens) ----------
+// ---------- Frame geometry (the viewfinder, PHOTO_RATIO wide:tall, same spot on both camera screens) ----------
 function layoutFrame() {
   const vw = innerWidth, vh = innerHeight;
   const side = Math.max(16, vw * 0.086);
@@ -38,9 +38,10 @@ function layoutFrame() {
   const top = Math.max(110, vh * 0.1675);
   // leave room under the frame for thumbnails and buttons
   const room = vh - top - 300;
-  if (fw * 0.75 > room) fw = room / 0.75;
+  const k = 1 / PHOTO_RATIO;
+  if (fw * k > room) fw = room / k;
   const r = document.documentElement.style;
-  r.setProperty('--fw', fw + 'px'); r.setProperty('--fh', fw * 0.75 + 'px');
+  r.setProperty('--fw', fw + 'px'); r.setProperty('--fh', fw * k + 'px');
   r.setProperty('--fx', (vw - fw) / 2 + 'px'); r.setProperty('--fy', top + 'px');
 }
 addEventListener('resize', layoutFrame);
@@ -100,7 +101,7 @@ async function buildHome() {
 }
 
 // ---------- Camera ----------
-// Sizes a camera video so it covers the 4:3 viewfinder edge to edge (centred, no bars), using the
+// Sizes a camera video so it covers the viewfinder edge to edge (centred, no bars), using the
 // stream's real size, then zooms in by S.zoom. 1x shows the camera's whole view inside the frame.
 // The iPad's front camera has one lens, so the zoom is digital unless Safari offers optical zoom.
 function fitVideo(v) {
@@ -218,7 +219,7 @@ async function runBooth() {
   $('#bacts').classList.remove('hidden');
 }
 
-// Grabs exactly what is inside the 4:3 frame, mirrored like the preview.
+// Grabs exactly what is inside the frame, mirrored like the preview.
 async function capture() {
   const v = $('#booth-video');
   const vw = v.videoWidth, vh = v.videoHeight;
@@ -275,7 +276,7 @@ function fitSelect() {
   const mat = 20; // the white 10 px mat around each photo
   const h = shots.getBoundingClientRect().height - over - 4;
   const picH = Math.max(60, (h - (rows - 1) * gap - mat) / rows);
-  shots.style.maxWidth = Math.floor(cols * picH * 4 / 3 + (cols - 1) * gap + padX) + 'px';
+  shots.style.maxWidth = Math.floor(cols * picH * PHOTO_RATIO + (cols - 1) * gap + padX) + 'px';
 }
 addEventListener('resize', () => requestAnimationFrame(fitSelect));
 

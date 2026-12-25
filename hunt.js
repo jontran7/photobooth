@@ -124,6 +124,8 @@ function pickPhoto(p) {
 }
 
 function renderPrintScreen() {
+  const d = document.getElementById('pcap-date');
+  if (d) d.textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   P.fills = P.fills.map((x) => (x !== null && photos[x] ? x : null));
   if (P.active === null && P.sel === null && P.fills.includes(null)) P.active = P.fills.indexOf(null);
   document.querySelectorAll('[data-cell]').forEach((el) => {

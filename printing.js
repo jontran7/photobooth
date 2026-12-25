@@ -3,11 +3,13 @@
 // The real print goes out over AirPrint; this shows roughly what the SELPHY is doing.
 const PASSES = [['yellow', '#e0b300'], ['magenta', '#c8327a'], ['cyan', '#1593b8'], ['gloss coat', '#9a978f']];
 const BLOCKS = ['#fbfaf7', '#f5e7a1', '#efc0ab', '#cbc5c1', '#e4e1d9'];
-// Timed to feel like the real SELPHY: about 10 s before the paper moves,
-// then roughly 5 s for each of the yellow, magenta, cyan and gloss passes.
-const DELAY = 10000;            // from "Sent to printer" to the first pass
-const STEP = 5000;              // one colour pass
-const GLOSS = STEP + 1300;      // the gloss pass, then the print slides out
+// Timed to feel like the real SELPHY: about 20 s before the paper moves, then about 8 s
+// for each colour pass with a 1.5 s pause between colours, then the gloss coat and eject.
+const DELAY = 20000;            // from "Sent to printer" to the first pass
+const PASS = 8000;              // one colour pass (yellow, magenta, cyan)
+const GAP = 1500;               // the paper rests while the next colour gets ready
+const STEP = PASS + GAP;
+const GLOSS = 10000;            // the gloss pass, then the print slides out
 const P = 1200 + 3 * STEP + GLOSS + 1500; // ms per print
 
 export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to home', secs = 10 }) {
@@ -65,9 +67,16 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
       setStep(2); setPass(0);
       root.querySelector('[data-job]').textContent = total > 1 ? `${j + 1} of ${total}` : '';
     });
-    at(base, () => { live.style.transition = 'none'; live.style.animation = `pass ${STEP / 1000}s linear infinite`; setPass(1); ink(BLOCKS[1]); });
-    at(base + STEP, () => { setPass(2); ink(BLOCKS[2]); });
-    at(base + 2 * STEP, () => { setPass(3); ink(BLOCKS[3]); });
+    // yellow, magenta, cyan: one slow pass each, then a short rest while the ink changes
+    for (let k = 0; k < 3; k++) {
+      at(base + k * STEP, () => {
+        live.style.transition = 'none';
+        live.style.animation = `pass ${PASS / 1000}s linear 1 both`;
+        setPass(k + 1);
+      });
+      // the colour shows on the sheet as the pass finishes, fading in over the 1.5 s rest
+      at(base + k * STEP + PASS, () => { live.style.animation = 'none'; live.style.transform = 'translateY(-300px)'; ink(BLOCKS[k + 1]); });
+    }
     at(base + 3 * STEP, () => {
       setPass(4); ink(BLOCKS[4]);
       live.style.animation = `glossEject ${GLOSS / 1000}s linear forwards`;

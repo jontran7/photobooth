@@ -29,7 +29,7 @@
     .bar4 i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
     .hl { margin-top: 8px; border-top: 1px solid var(--rule); }
     .hrow { display: flex; align-items: center; gap: 12px; padding: clamp(3px, 0.6dvh, 7px) 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; }
-    .thumb { flex: none; position: relative; width: clamp(44px, 6.6dvh, 56px); aspect-ratio: 4 / 3; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
+    .thumb { flex: none; position: relative; width: clamp(44px, 6.6dvh, 56px); aspect-ratio: 1055 / 712; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
     .hrow.found .thumb { border: 0; animation: pop .35s ease-out both; }
     .hrow.found .thumb svg { display: none; }
     @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
@@ -37,9 +37,12 @@
     .hrow .tx b { font-weight: 400; font-size: clamp(14px, 1.9dvh, 15px); line-height: 1.2; }
     .hrow .tx span { font: 11px var(--mono); color: var(--muted); }
     .hrow.found .tx span { color: var(--accent); }
-    .pv { position: relative; height: clamp(200px, calc(100dvh - 392px - var(--safe-t) - var(--safe-b)), 396px); aspect-ratio: 264 / 396; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); margin: 12px auto 0; flex: none; }
-    .cell { position: absolute; left: 6.44%; width: 87.12%; height: 43.84%; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 12px var(--mono); color: var(--faint); transition: box-shadow .2s, border-color .2s; }
-    .cell.c0 { top: 4.29%; } .cell.c1 { top: 50.4%; }
+    .pv { position: relative; height: clamp(200px, calc(100dvh - 392px - var(--safe-t) - var(--safe-b)), 396px); aspect-ratio: 264 / 396; container-type: size; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); margin: 12px auto 0; flex: none; }
+    .cell { position: absolute; left: 5.33%; width: 89.33%; height: 40.73%; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 12px var(--mono); color: var(--faint); transition: box-shadow .2s, border-color .2s; }
+    .cell.c0 { top: 3.6%; } .cell.c1 { top: 47.94%; }
+    .pcap { position: absolute; left: 0; right: 0; top: 91.6%; text-align: center; pointer-events: none; line-height: 1; }
+    .pcap b { display: block; font: 300 2.4cqh 'Inter', sans-serif; color: var(--ink, #121214); }
+    .pcap i { display: block; margin-top: 0.7cqh; font: normal 400 1.29cqh var(--mono); color: #6a6a72; }
     .cell.active { border: 2px solid var(--accent); color: var(--accent); background-color: #f7f5ff; animation: breathe 1.4s ease-in-out infinite; }
     @keyframes breathe { 50% { opacity: .5; } }
     .cell.full { border: 0; background-color: var(--well); }
@@ -90,7 +93,7 @@
   <section id="screen-print" class="screen"><div class="col" style="padding-left:0;padding-right:0">
     <div style="padding:0 24px"><div class="toplinks"><button data-go="list">← Hunt</button><span>Photo hunt</span></div>
     <h1 class="mid" style="font-size:28px;margin-top:6px">Print your favourites</h1></div>
-    <div class="pv"><button class="cell c0" data-cell="0"></button><button class="cell c1" data-cell="1"></button></div>
+    <div class="pv"><button class="cell c0" data-cell="0"></button><button class="cell c1" data-cell="1"></button><div class="pcap"><b>A Phran Clan Christmas</b><i id="pcap-date"></i></div></div>
     <div style="padding:0 24px">
       <div class="hintrow"><div><b id="h3-title">Choose photo 1</b><span id="h3-hint">tap one of your hunt photos</span></div><button class="rm" data-act="remove" id="rm" style="visibility:hidden">Remove</button></div>
       <div class="trayhead"><span>Your hunt photos</span><span id="found-label">0 of 8 found</span></div>

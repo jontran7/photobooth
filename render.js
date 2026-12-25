@@ -1,6 +1,8 @@
 // Draws finished 4x6 prints for the Canon SELPHY CP1500: 1181 x 1748 px (100 x 148 mm at 300 dpi).
 // Every print comes out portrait; landscape layouts are drawn sideways onto the portrait sheet.
 export const W = 1181, H = 1748;
+// Every camera photo has this shape (wide:tall), the same as the photos on the two-photo print.
+export const PHOTO_RATIO = 1055 / 712;
 
 const INK = '#121214', MUTED = '#6a6a72';
 const SANS = "'Inter', -apple-system, 'Helvetica Neue', sans-serif";
@@ -65,9 +67,18 @@ export const LAYOUTS = {
     ctx.restore();
   } },
 
-  // Scavenger hunt: two 4:3 photos, 75 px border and a 40 px gap (the SELPHY 2-up template).
+  // Two photos with a caption. 63 px (0.21 in) of white at the sides, above, between the photos,
+  // before the caption and below. The photos are 1055 x 712 (PHOTO_RATIO), the shape of the viewfinder.
   twoup: { need: 2, draw(ctx, p) {
-    p.forEach((img, i) => cover(ctx, img, 75, 75 + i * (779 + 40), 1031, 779, 0.4));
+    const m = 63, pw = W - 2 * m, ph = 712;
+    p.forEach((img, i) => cover(ctx, img, m, m + i * (ph + m), pw, ph, 0.45));
+    // caption: title cap height ~30.5 px, 24 px gap, date cap height ~16.4 px
+    const capTop = m + 2 * ph + 2 * m;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = INK; ctx.font = `300 42px ${SANS}`;
+    ctx.fillText('A Phran Clan Christmas', W / 2, capTop + 30.5);
+    ctx.fillStyle = MUTED; ctx.font = `400 22.5px ${MONO}`;
+    ctx.fillText(dateText(), W / 2, capTop + 30.5 + 24 + 16.4);
   } },
 };
 
