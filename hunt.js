@@ -48,8 +48,15 @@ const load = (i) => store('readonly', (s) => s.get(i));
 const clearAll = () => store('readwrite', (s) => s.clear());
 
 // ---------- Helpers ----------
+let enterTimer;
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + id));
+  if (id === 'list') {
+    // play the list's entrance each time it opens; drop the class afterwards so a new photo doesn't replay it
+    const el = $('#screen-list');
+    el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+    clearTimeout(enterTimer); enterTimer = setTimeout(() => el.classList.remove('enter'), 1200);
+  }
   if (id === 'print') renderPrintScreen();
 }
 let tt;
@@ -77,7 +84,7 @@ function renderList() {
   $('#to-print-label').textContent = n === N ? 'Print your scavenger hunt' : `Find ${N - n} more to print`;
   $('#hl').innerHTML = PROMPTS.map(([t], i) => {
     const p = photos[i];
-    return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}">
+    return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
       <span class="thumb" style="${p ? `background-image:url('${p.url}')` : ''}">${CAM}</span>
       <span class="tx"><b>${esc(t)}</b><span>${p ? 'found · tap to retake' : 'take photo'}</span></span>
     </button>`;

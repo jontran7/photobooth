@@ -15,8 +15,10 @@
   <style>
     .col { width: 100%; max-width: 480px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: calc(16px + var(--safe-t)) 24px calc(16px + var(--safe-b)); overflow-y: auto; }
     .tag { padding: 4px 8px; border: 1px solid var(--rule); }
-    h1.big { margin: 10px 0 0; font-size: clamp(28px, 4.4dvh, 36px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
-    h1.mid { margin: 4px 0 0; font-size: clamp(24px, 3.8dvh, 32px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+    /* every hunt screen: a 44 px top row, then the title 8 px below it, so nothing jumps between screens */
+    #screen-start .toplinks, #screen-list .toplinks, #screen-print .toplinks { min-height: 44px; }
+    h1.big { margin: 8px 0 0; font-size: clamp(28px, 4.4dvh, 36px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
+    h1.mid { margin: 8px 0 0; font-size: clamp(24px, 3.4dvh, 28px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
     .intro { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
     .plist { list-style: none; margin: clamp(10px, 2dvh, 24px) 0 0; padding: 0; border-top: 1px solid var(--rule); }
     .plist li { display: flex; align-items: baseline; gap: 16px; padding: clamp(6px, 1.3dvh, 14px) 0; border-bottom: 1px solid var(--rule); font-size: clamp(15px, 2dvh, 17px); }
@@ -28,6 +30,9 @@
     .bar4 { margin-top: 10px; height: 4px; background: var(--well); }
     .bar4 i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
     .hl { margin-top: 8px; border-top: 1px solid var(--rule); }
+    #screen-list.enter #list-title, #screen-list.enter .bar4, #screen-list.enter #count, #screen-list.enter .hrow { animation: rise .5s ease-out both; }
+    #screen-list.enter .bar4 { animation-delay: .05s; } #screen-list.enter #count { animation-delay: .08s; }
+    #screen-list.enter .hrow { animation-delay: calc(.12s + var(--i, 0) * .05s); }
     .hrow { display: flex; align-items: center; gap: 12px; padding: clamp(3px, 0.6dvh, 7px) 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; }
     .thumb { flex: none; position: relative; width: clamp(44px, 6.6dvh, 56px); aspect-ratio: 1055 / 712; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
     .hrow.found .thumb { border: 0; animation: pop .35s ease-out both; }
@@ -97,7 +102,7 @@
   <!-- H3 · Print the hunt: all 8 photos on four two-photo sheets, in hunt order -->
   <section id="screen-print" class="screen"><div class="col" style="padding-left:0;padding-right:0">
     <div style="padding:0 24px"><div class="toplinks"><button data-go="list">← Hunt</button><span>Photo hunt</span></div>
-    <h1 class="mid" style="font-size:28px;margin-top:6px">Print your scavenger hunt</h1></div>
+    <h1 class="mid">Print your scavenger hunt</h1></div>
     <div id="sheets" class="sheets"></div>
     <div style="padding:0 24px">
       <div class="sheetnav"><span id="sheet-label">Sheet 1 of 4</span><span id="dots" class="dots"></span></div>
