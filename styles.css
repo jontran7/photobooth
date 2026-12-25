@@ -76,7 +76,10 @@ body.phone .ipad-only { display: none; }
 .reel { cursor: pointer; }
 
 /* ---------- Gallery ---------- */
-#screen-gallery { padding: calc(40px + var(--safe-t)) clamp(20px, 7.7vw, 64px) calc(32px + var(--safe-b)); overflow-y: auto; }
+#screen-gallery { padding: calc(40px + var(--safe-t)) clamp(20px, 7.7vw, 64px) 0; overflow-y: auto; }
+/* the Next bar stays pinned to the bottom of the screen while the photos scroll under it */
+#screen-gallery .printbar { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding-top: 16px; padding-bottom: calc(32px + var(--safe-b)); background: var(--paper); }
+#screen-gallery .printbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(rgba(244,243,239,0), var(--paper)); pointer-events: none; }
 .gal { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; padding: 0 10px; }
 .galempty { margin-top: 40px; color: var(--soft); font-size: 17px; }
 @media (max-width: 600px) { .gal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } }
