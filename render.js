@@ -58,9 +58,11 @@ export const LAYOUTS = {
       ctx.fillStyle = MUTED; ctx.font = `400 22px ${MONO}`;
       ctx.fillText(dateText(), ox + sx, ty + 120);
     }
-    // small cut marks at the top and bottom of the centre line
-    ctx.strokeStyle = '#c4c4c4'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(half, 0); ctx.lineTo(half, 30); ctx.moveTo(half, H - 30); ctx.lineTo(half, H); ctx.stroke();
+    // light grey dotted line down the middle: cut here to get two strips
+    ctx.save();
+    ctx.strokeStyle = '#c8c8c8'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([0.1, 14]);
+    ctx.beginPath(); ctx.moveTo(half, 8); ctx.lineTo(half, H - 8); ctx.stroke();
+    ctx.restore();
   } },
 
   // Scavenger hunt: two 4:3 photos, 75 px border and a 40 px gap (the SELPHY 2-up template).

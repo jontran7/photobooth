@@ -10,8 +10,8 @@ const MAX_EDGE = 2000;
 const S = {
   source: 'booth',   // 'booth' or 'upload'
   photos: [],        // { img, url } in shot order
-  mode: null,        // 'single' | 'grid' | 'strip' | 'twoup'
-  picks: { single: [], grid: [], strip: [], twoup: [] },
+  mode: null,        // 'twoup' or 'strip'
+  picks: { twoup: [], strip: [] },
   blobs: null,       // finished prints, ready before Print is tapped
   timer: 3,
   zoom: 1,          // viewfinder zoom: 1, 1.5 or 2
@@ -239,10 +239,8 @@ async function capture() {
 
 // ---------- Choose & print ----------
 const MODES = {
-  single: { name: 'Separate', desc: (n) => `pick 1–${n} · one print each`, min: 1, max: 4 },
-  grid: { name: 'Grid of 4', desc: () => 'pick the order · 1 print', min: 4, max: 4 },
-  strip: { name: 'Double photostrip', desc: () => 'pick the order · 1 print', min: 4, max: 4 },
-  twoup: { name: 'Two on one', desc: () => 'pick 2 · 1 print', min: 2, max: 2 },
+  twoup: { name: 'Two photos', desc: () => 'pick 2 · 1 print', min: 2, max: 2 },
+  strip: { name: 'Double photostrip', desc: () => 'pick the order · 1 print, cut in half', min: 4, max: 4 },
 };
 const ICONS = {
   single: '<span class="pc sm" style="grid-template-rows:24px"><i></i></span><span class="pc sm" style="grid-template-rows:24px"><i></i></span><span class="pc sm" style="grid-template-rows:24px"><i></i></span>',
@@ -253,16 +251,33 @@ const ICONS = {
 
 function openSelect(photos, source) {
   S.photos = photos; S.source = source; S.mode = null; S.blobs = null;
-  S.picks = { single: [], grid: [], strip: [], twoup: [] };
+  S.picks = { twoup: [], strip: [] };
   $('#redo').textContent = source === 'booth' ? 'Retake' : 'Change photos';
   $('#shots').innerHTML = photos.map((p, i) => `<div class="shot drop" style="animation-delay:${0.1 + i * 0.12}s">
       <div class="pic" style="background-image:url('${p.url}')"></div>
       <button data-pick="${i}" aria-pressed="false" aria-label="Choose photo ${i + 1}"><span class="badge"></span></button>
     </div>`).join('');
-  renderSelect();
   show('select');
+  renderSelect();
   $('#screen-select').scrollTop = 0;
 }
+
+// Shrinks the photo grid until the whole choose screen (photos, print options, Print button) fits on screen.
+function fitSelect() {
+  const scr = $('#screen-select'), shots = $('#shots');
+  if (!scr.classList.contains('active')) return;
+  shots.style.maxWidth = '';
+  const over = scr.scrollHeight - scr.clientHeight;
+  if (over <= 0) return;
+  const n = S.photos.length, cols = n === 1 ? 1 : 2, rows = Math.ceil(n / cols);
+  const cs = getComputedStyle(shots);
+  const gap = parseFloat(cs.rowGap) || 0, padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const mat = 20; // the white 10 px mat around each photo
+  const h = shots.getBoundingClientRect().height - over - 4;
+  const picH = Math.max(60, (h - (rows - 1) * gap - mat) / rows);
+  shots.style.maxWidth = Math.floor(cols * picH * 4 / 3 + (cols - 1) * gap + padX) + 'px';
+}
+addEventListener('resize', () => requestAnimationFrame(fitSelect));
 
 function renderSelect() {
   const n = S.photos.length;
@@ -300,6 +315,7 @@ function renderSelect() {
     summary = k < need ? `Choose ${need - k} more` : `1 print · ${cfg.name.toLowerCase()}`;
   }
   $('#hint-title').textContent = title; $('#hint').textContent = hint; $('#summary').textContent = summary;
+  requestAnimationFrame(fitSelect);
   const ready = S.mode && k >= cfg.min;
   $('#print-label').textContent = S.mode === 'single' && k > 1 ? `Print ${k}` : 'Print';
   $('#print-btn').disabled = !(ready && S.blobs);
