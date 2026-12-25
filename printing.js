@@ -30,7 +30,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
         <li><div class="top"><span class="mono">03</span><span class="nm">Ready to pick up</span></div></li>
       </ol>
       <button class="home-in hidden" data-home></button>
-      <p class="pnote">About a minute per print on the SELPHY. Prints come out of the front.</p>
+      <p class="pnote">About a minute per print.</p>
     </div>`;
   const $ = (s) => root.querySelector(s);
   const steps = [...root.querySelectorAll('.steps li')];
