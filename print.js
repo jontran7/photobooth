@@ -11,6 +11,14 @@ export function canShareFiles() {
   } catch { return false; }
 }
 
+// iPhone and iPad: every browser there uses Safari's engine, which ignores the 100 x 148 mm page size
+// and shrinks the print to fit its own margins. Sharing the JPEG and choosing Print prints it as a photo,
+// full size on the 4x6 card, so on these devices Print goes through the share sheet first.
+export function preferShare() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return ios && canShareFiles();
+}
+
 // Call straight from a tap: browsers only open the share sheet during a user gesture,
 // so render the images before the tap. Returns 'shared', 'cancelled', 'dialog' or 'failed'.
 export async function printBlobs(blobs, base = 'phran-clan-print') {

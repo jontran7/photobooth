@@ -1,5 +1,5 @@
 import { renderPrint, LAYOUTS, PHOTO_RATIO } from './render.js';
-import { printBlobs, preparePrint, printPrepared } from './print.js';
+import { printBlobs, preparePrint, printPrepared, preferShare } from './print.js';
 import { mountPrinting } from './printing.js';
 
 const $ = (s) => document.querySelector(s);
@@ -322,9 +322,9 @@ function renderSelect() {
     hint = `${Math.min(k, need)} of ${need} selected`;
     summary = k < need ? `Choose ${need - k} more` : `1 print · ${cfg.name.toLowerCase()}`;
   }
-  // once every photo is placed, a check mark goes next to "Choose X in order"
+  // once every photo is placed, a check mark goes after "Choose X in order"
   const done = S.mode && S.mode !== 'single' && k >= cfg.min;
-  $('#hint-title').innerHTML = (done ? '<span class="tick" aria-hidden="true">✓</span>' : '') + title;
+  $('#hint-title').innerHTML = title + (done ? '<span class="tick" aria-hidden="true">✓</span>' : '');
   $('#hint').textContent = hint; $('#summary').textContent = summary;
   requestAnimationFrame(fitSelect);
   const ready = S.mode && k >= cfg.min;
@@ -361,7 +361,7 @@ function pick(i) {
 async function doPrint(viaShare = false) {
   if (!S.blobs) return;
   const blobs = S.blobs;
-  let r = viaShare ? 'failed' : printPrepared();
+  let r = viaShare || preferShare() ? 'failed' : printPrepared(); // iPad/iPhone: share sheet → Print
   if (r === 'failed') r = await printBlobs(blobs);
   if (r === 'cancelled') return;
   if (r === 'failed') { toast('Printing isn’t available here.'); return; }

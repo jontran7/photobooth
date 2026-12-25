@@ -1,5 +1,5 @@
 import { renderPrint } from './render.js';
-import { printBlobs, preparePrint, printPrepared } from './print.js';
+import { printBlobs, preparePrint, printPrepared, preferShare } from './print.js';
 import { mountPrinting } from './printing.js';
 
 const PROMPTS = [
@@ -147,7 +147,7 @@ async function prerender() {
 async function doPrint(viaShare = false) {
   if (!P.blobs) return;
   const blobs = P.blobs;
-  let r = viaShare ? 'failed' : printPrepared();
+  let r = viaShare || preferShare() ? 'failed' : printPrepared(); // iPad/iPhone: share sheet → Print
   if (r === 'failed') r = await printBlobs(blobs, 'phran-clan-hunt');
   if (r === 'cancelled') return;
   if (r === 'failed') { toast('Printing isn’t available here.'); return; }
