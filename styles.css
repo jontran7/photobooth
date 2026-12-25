@@ -129,6 +129,7 @@ img { display: block; }
 .shot .pic { width: 100%; aspect-ratio: 4 / 3; background: var(--well) center/cover no-repeat; box-shadow: 0 0 0 10px #fff, 0 6px 18px rgba(20,20,30,0.10); transition: box-shadow .2s, opacity .2s; }
 .shot.on .pic { box-shadow: 0 0 0 10px #fff, 0 0 0 12px var(--accent); }
 .shot.dim .pic { opacity: .45; }
+.shots:not(.choosing) .shot button { display: none; }
 .shot button { position: absolute; inset: -10px; display: flex; align-items: flex-start; justify-content: flex-start; padding: 8px; }
 .badge { width: 26px; height: 26px; border: 1px solid #b9b6ad; background: rgba(255,255,255,0.9); color: #fff; font: 12px var(--mono); display: grid; place-items: center; }
 .shot.on .badge { background: var(--accent); border-color: var(--accent); }

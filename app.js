@@ -209,6 +209,10 @@ function openSelect(photos, source) {
   S.photos = photos; S.source = source; S.mode = null; S.blobs = null;
   S.picks = { single: [], grid: [], strip: [], twoup: [] };
   $('#redo').textContent = source === 'booth' ? 'Retake' : 'Change photos';
+  $('#shots').innerHTML = photos.map((p, i) => `<div class="shot drop" style="animation-delay:${0.1 + i * 0.12}s">
+      <div class="pic" style="background-image:url('${p.url}')"></div>
+      <button data-pick="${i}" aria-pressed="false" aria-label="Choose photo ${i + 1}"><span class="badge"></span></button>
+    </div>`).join('');
   renderSelect();
   show('select');
   $('#screen-select').scrollTop = 0;
@@ -219,16 +223,16 @@ function renderSelect() {
   const cfg = S.mode ? MODES[S.mode] : null;
   const picked = S.mode ? S.picks[S.mode] : [];
   const max = cfg ? Math.min(cfg.max, n) : 0;
+  // Photos are drawn once in openSelect (with the drop-in animation); here only their state changes.
   const shots = $('#shots');
   shots.className = 'shots' + (n === 1 ? ' n1' : '') + (S.mode ? ' choosing' : '');
-  shots.innerHTML = S.photos.map((p, i) => {
+  shots.querySelectorAll('.shot').forEach((el, i) => {
     const k = picked.indexOf(i), on = k >= 0;
-    const badge = on ? (S.mode === 'single' ? '✓' : k + 1) : '';
-    return `<div class="shot drop ${on ? 'on' : ''} ${S.mode && !on && picked.length >= max ? 'dim' : ''}" style="animation-delay:${0.1 + i * 0.12}s">
-      <div class="pic" style="background-image:url('${p.url}')"></div>
-      ${S.mode ? `<button data-pick="${i}" aria-pressed="${on}" aria-label="Choose photo ${i + 1}"><span class="badge">${badge}</span></button>` : ''}
-    </div>`;
-  }).join('');
+    el.classList.toggle('on', on);
+    el.classList.toggle('dim', !!S.mode && !on && picked.length >= max);
+    el.querySelector('button').setAttribute('aria-pressed', on);
+    el.querySelector('.badge').textContent = on ? (S.mode === 'single' ? '✓' : k + 1) : '';
+  });
   $('#cards').innerHTML = Object.entries(MODES).map(([id, m]) => {
     const ok = n >= m.min;
     return `<button class="card" data-mode="${id}" aria-pressed="${S.mode === id}" ${ok ? '' : 'disabled style="opacity:.4"'}>
