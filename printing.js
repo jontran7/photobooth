@@ -2,7 +2,8 @@
 // magenta, cyan and gloss passes, lands on a pile, then counts down back to the start.
 // The real print goes out over AirPrint; this shows roughly what the SELPHY is doing.
 const PASSES = [['yellow', '#e0b300'], ['magenta', '#c8327a'], ['cyan', '#1593b8'], ['gloss coat', '#9a978f']];
-const BLOCKS = ['#fbfaf7', '#f5e7a1', '#efc0ab', '#cbc5c1', '#e4e1d9'];
+// the sheet's tint after each pass: paper, + yellow, + magenta, + cyan (a cool grey-blue), gloss
+const BLOCKS = ['#fbfaf7', '#f5e7a1', '#efc0ab', '#c3d6d9', '#e4e1d9'];
 // Timed to feel like the real SELPHY: about 20 s before the paper moves, then about 8 s
 // for each colour pass with a 1.5 s pause between colours, then the gloss coat and eject.
 const DELAY = 20000;            // from "Sent to printer" to the first pass
@@ -44,7 +45,8 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
     if (url) { const img = document.createElement('img'); img.className = 'final'; img.src = url; img.alt = ''; el.append(img); }
     const sh = document.createElement('span'); sh.className = 'sheen'; el.append(sh);
   }
-  const ink = (c) => live.querySelectorAll('.ink').forEach((s) => { s.style.backgroundColor = c; });
+  // ms: how long the colour takes to build up on the sheet
+  const ink = (c, ms = 1500) => live.querySelectorAll('.ink').forEach((s) => { s.style.transition = `background-color ${ms}ms linear`; s.style.backgroundColor = c; });
   const setStep = (n) => steps.forEach((li, i) => li.classList.toggle('on', i < n));
   const setPass = (n) => passEls.forEach((el, i) => {
     const c = el.dataset.c, i1 = i + 1;
@@ -71,16 +73,22 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
     for (let k = 0; k < 3; k++) {
       at(base + k * STEP, () => {
         live.style.transition = 'none';
-        live.style.animation = `pass ${PASS / 1000}s linear 1 both`;
+        // a different keyframes name for each pass, so Safari always replays the move
+        live.style.animation = `pass${k + 1} ${PASS / 1000}s linear 1 both`;
         setPass(k + 1);
+        // the colour builds up on the sheet while it passes through
+        ink(BLOCKS[k + 1], PASS * 0.9);
       });
-      // the colour shows on the sheet as the pass finishes, fading in over the 1.5 s rest
-      at(base + k * STEP + PASS, () => { live.style.animation = 'none'; live.style.transform = 'translateY(-300px)'; ink(BLOCKS[k + 1]); });
+      at(base + k * STEP + PASS, () => { live.style.animation = 'none'; live.style.transform = 'translateY(-300px)'; });
     }
     at(base + 3 * STEP, () => {
-      setPass(4); ink(BLOCKS[4]);
+      setPass(4);
       live.style.animation = `glossEject ${GLOSS / 1000}s linear forwards`;
       live.querySelector('.sheen').style.opacity = 1;
+    });
+    // the cyan tint stays until the sheet is back inside for the gloss, then the photo shows
+    at(base + 3 * STEP + GLOSS * 0.35, () => {
+      ink(BLOCKS[4]);
       const img = live.querySelector('img.final'); if (img) img.style.opacity = 1;
     });
     at(base + 3 * STEP + GLOSS * 0.6, () => { live.querySelector('.sheen').style.opacity = 0; });

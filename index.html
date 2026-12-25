@@ -69,10 +69,11 @@
   <section id="screen-warm" class="screen fade">
     <div class="lookup" aria-hidden="true">
       <svg viewBox="0 0 300 150" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M175 136 C157 118, 147 96, 125 88 C97 78, 91 48, 117 50 C141 52, 127 88, 91 84 C45 78, 27 36, 0 0"/>
-        <path d="M17 8 L0 0 L1 19"/>
+        <!-- the browser bar sits between the camera and the page, so the arrow ends pointing straight up -->
+        <path d="M175 136 C157 118, 147 96, 125 88 C97 78, 91 48, 117 50 C141 52, 127 88, 91 84 C40 80, 0 62, 0 0"/>
+        <path d="M-13 15 L0 0 L13 15"/>
       </svg>
-      <span>look up here!</span>
+      <span>look up!</span>
     </div>
     <div class="camstat"><span><span class="dot"></span><span id="cam-status">Starting camera…</span></span></div>
     <div class="frame fade">

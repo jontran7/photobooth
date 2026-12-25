@@ -1,12 +1,13 @@
 // Keeps the app working with no internet once it has been opened (iPad Home Screen app).
 // Bump VERSION whenever you change any file, so devices pick up the new copy.
-const VERSION = 'phran-2026-20';
+const VERSION = 'phran-2026-23';
 const FILES = ['./', 'index.html', 'hunt.html', 'app.js', 'hunt.js', 'print.js', 'printing.js', 'render.js',
   'styles.css', 'favicon.svg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's own cache (GitHub Pages lets it keep files for 10 minutes)
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
@@ -22,8 +23,10 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== location.origin) return;
   // App files: network first, so updates show up when online; the saved copy when offline.
+  // cache: 'no-cache' asks GitHub every time whether a file changed, so Safari can't keep showing an
+  // old copy from its own cache for up to 10 minutes (Chrome usually checks again by itself).
   e.respondWith(
-    fetch(e.request).then((r) => {
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then((r) => {
       const copy = r.clone();
       caches.open(VERSION).then((c) => c.put(e.request, copy));
       return r;

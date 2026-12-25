@@ -117,6 +117,7 @@ function fitVideo(v) {
 }
 let nativeZoom = null; // { min, max } when the camera can zoom itself
 async function setZoom(z) {
+  if (booth.locked && z !== S.zoom) return;
   S.zoom = z;
   document.querySelectorAll('[data-zoom]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.zoom) === z));
   const track = stream && stream.getVideoTracks()[0];
@@ -150,6 +151,9 @@ function stopCamera() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = null;
   for (const v of [$('#warm-video'), $('#booth-video')]) v.srcObject = null;
+  // leaving the booth unlocks the zoom again
+  booth.locked = false;
+  $('.bzoom').classList.remove('hidden');
 }
 
 async function openWarm() {
@@ -192,6 +196,9 @@ async function runBooth() {
   booth.shots.forEach((s) => URL.revokeObjectURL(s.url));
   booth.shots = [];
   $('#bacts').classList.add('hidden');
+  // the zoom is locked once the photos start: hide its switch until the booth closes
+  booth.locked = true;
+  $('.bzoom').classList.add('hidden');
   show('booth');
   const bv = $('#booth-video');
   bv.play().catch(() => {});
