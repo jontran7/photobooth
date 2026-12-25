@@ -102,7 +102,16 @@
         <div class="runbar"><i></i></div>
       </div>
       <!-- heads-up before the browser's camera question; skipped once camera access is already allowed -->
-      <div id="cam-heads" class="cam-heads hidden"><b>A request to use the camera will be shown</b><span>Tap <em>Allow</em> so the photo booth can take photos.</span><div class="headsbar"><i id="heads-bar"></i></div><span class="hc" id="heads-count">Asking in 5…</span></div>
+      <!-- how it works, before the camera starts; the camera step only shows when the browser will ask -->
+      <div id="cam-heads" class="cam-heads hidden">
+        <b>How it works</b>
+        <ol class="hw">
+          <li><span class="n">01</span><strong>Four photos</strong><span>The booth takes 4 photos in a row.</span></li>
+          <li><span class="n">02</span><strong id="hw-secs">3 seconds each</strong><span>A countdown before every photo, so get in place.</span></li>
+          <li id="hw-cam"><span class="n">03</span><strong>Allow the camera</strong><span>A request to use the camera will be shown. Tap <em>Allow</em> so the photo booth can take photos.</span></li>
+        </ol>
+        <div class="headsbar"><i id="heads-bar"></i></div><span class="hc" id="heads-count">Starting in 5…</span>
+      </div>
       <div id="cam-error" class="cam-error hidden"><b>Camera unavailable</b><span id="cam-error-text"></span></div>
     </div>
     <div class="below">

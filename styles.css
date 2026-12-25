@@ -137,6 +137,10 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 .cam-heads .headsbar { margin-top: 10px; width: 160px; height: 2px; background: rgba(128,128,128,0.25); overflow: hidden; }
 .cam-heads .headsbar i { display: block; height: 100%; width: 0; background: var(--accent); }
 .cam-heads .hc { font: 13px var(--mono); color: var(--muted); }
+.cam-heads .hw { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 22px; width: 100%; max-width: 600px; text-align: left; }
+.cam-heads .hw li { display: flex; flex-direction: column; gap: 5px; border-top: 1px solid var(--rule); padding-top: 12px; font-size: 14px; line-height: 1.4; color: var(--soft); }
+.cam-heads .hw .n { font: 12px var(--mono); color: var(--muted); }
+.cam-heads .hw strong { font-weight: 400; font-size: 18px; color: var(--ink); }
 
 /* Zoom switch (1x, 1.5x, 2x), on the warm-up screen and in the booth */
 .zoom { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--rule); font: 13px var(--mono); }

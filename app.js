@@ -197,23 +197,26 @@ function stopCamera() {
   $('.bzoom').classList.remove('hidden');
 }
 
-// Before the browser asks for the camera, a heads-up for 5 seconds so nobody is caught off guard.
-// Skipped when camera access is already allowed. Resolves false if the person left the screen meanwhile.
+// "How it works" in the viewfinder for a few seconds before the camera starts: four photos, the countdown
+// for each, and (only when the browser is going to ask) a note about the camera request.
+// Resolves false if the person left the screen meanwhile.
 let headsRun = 0;
 async function headsUp(secs = 5) {
   const run = ++headsRun;
   let state = 'prompt';
   try { state = (await navigator.permissions.query({ name: 'camera' })).state; } catch {}
-  if (state === 'granted') return true;
+  const asks = state !== 'granted';
   const box = $('#cam-heads'), bar = $('#heads-bar');
+  $('#hw-secs').textContent = `${S.timer} seconds each`;
+  $('#hw-cam').classList.toggle('hidden', !asks);
   $('.warming').classList.add('hidden');
   box.classList.remove('hidden');
-  $('#cam-status').textContent = 'Camera permission next';
+  $('#cam-status').textContent = asks ? 'Camera permission next' : 'Getting ready';
   bar.style.transition = 'none'; bar.style.width = '0';
   void bar.offsetWidth;
   bar.style.transition = `width ${secs}s linear`; bar.style.width = '100%';
   for (let s = secs; s > 0; s--) {
-    $('#heads-count').textContent = `Asking in ${s}…`;
+    $('#heads-count').textContent = `Starting in ${s}…`;
     await sleep(1000);
     if (run !== headsRun || document.body.dataset.screen !== 'warm') { if (run === headsRun) box.classList.add('hidden'); return false; }
   }
