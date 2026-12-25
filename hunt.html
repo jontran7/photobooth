@@ -13,52 +13,55 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="styles.css">
   <style>
-    .col { width: 100%; max-width: 480px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: calc(40px + var(--safe-t)) 24px calc(28px + var(--safe-b)); overflow-y: auto; }
+    .col { width: 100%; max-width: 480px; margin: 0 auto; height: 100%; display: flex; flex-direction: column; padding: calc(16px + var(--safe-t)) 24px calc(16px + var(--safe-b)); overflow-y: auto; }
     .tag { padding: 4px 8px; border: 1px solid var(--rule); }
-    h1.big { margin: 18px 0 0; font-size: 36px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
-    h1.mid { margin: 8px 0 0; font-size: 32px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
-    .intro { margin: 12px 0 0; font-size: 16px; line-height: 1.45; color: var(--soft); }
-    .plist { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--rule); }
-    .plist li { display: flex; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 17px; }
+    h1.big { margin: 10px 0 0; font-size: clamp(28px, 4.4dvh, 36px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.05; }
+    h1.mid { margin: 4px 0 0; font-size: clamp(24px, 3.8dvh, 32px); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+    .intro { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+    .plist { list-style: none; margin: clamp(10px, 2dvh, 24px) 0 0; padding: 0; border-top: 1px solid var(--rule); }
+    .plist li { display: flex; align-items: baseline; gap: 16px; padding: clamp(6px, 1.3dvh, 14px) 0; border-bottom: 1px solid var(--rule); font-size: clamp(15px, 2dvh, 17px); }
     .plist .mono { font-size: 12px; }
     .cta { margin-top: auto; flex: none; height: 56px; padding: 0 20px; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: space-between; font-size: 17px; width: 100%; transition: opacity .2s; }
     .cta:disabled { opacity: .4; }
     .cta span:last-child { font-size: 20px; }
-    .spacer { min-height: 24px; flex: 1; }
-    .bar4 { margin-top: 14px; height: 4px; background: var(--well); }
+    .spacer { min-height: 12px; flex: 1; }
+    .bar4 { margin-top: 10px; height: 4px; background: var(--well); }
     .bar4 i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
-    .hl { margin-top: 10px; border-top: 1px solid var(--rule); }
-    .hrow { display: flex; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; }
-    .thumb { flex: none; position: relative; width: 56px; height: 42px; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
+    .hl { margin-top: 8px; border-top: 1px solid var(--rule); }
+    .hrow { display: flex; align-items: center; gap: 12px; padding: clamp(3px, 0.6dvh, 7px) 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; }
+    .thumb { flex: none; position: relative; width: clamp(44px, 6.6dvh, 56px); aspect-ratio: 4 / 3; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; color: var(--faint); background: center/cover no-repeat; }
     .hrow.found .thumb { border: 0; animation: pop .35s ease-out both; }
     .hrow.found .thumb svg { display: none; }
     @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
-    .hrow .tx { display: flex; flex-direction: column; gap: 3px; }
-    .hrow .tx b { font-weight: 400; font-size: 15px; line-height: 1.25; }
+    .hrow .tx { display: flex; flex-direction: column; gap: 2px; }
+    .hrow .tx b { font-weight: 400; font-size: clamp(14px, 1.9dvh, 15px); line-height: 1.2; }
     .hrow .tx span { font: 11px var(--mono); color: var(--muted); }
     .hrow.found .tx span { color: var(--accent); }
-    .pv { position: relative; width: 264px; height: 396px; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); margin: 18px auto 0; flex: none; }
-    .cell { position: absolute; left: 17px; width: 230px; height: 173.6px; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 12px var(--mono); color: var(--faint); transition: box-shadow .2s, border-color .2s; }
-    .cell.c0 { top: 17px; } .cell.c1 { top: 199.6px; }
+    .pv { position: relative; height: clamp(200px, calc(100dvh - 392px - var(--safe-t) - var(--safe-b)), 396px); aspect-ratio: 264 / 396; background: #fff; box-shadow: 0 14px 34px rgba(20,20,30,0.14); margin: 12px auto 0; flex: none; }
+    .cell { position: absolute; left: 6.44%; width: 87.12%; height: 43.84%; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 12px var(--mono); color: var(--faint); transition: box-shadow .2s, border-color .2s; }
+    .cell.c0 { top: 4.29%; } .cell.c1 { top: 50.4%; }
     .cell.active { border: 2px solid var(--accent); color: var(--accent); background-color: #f7f5ff; animation: breathe 1.4s ease-in-out infinite; }
     @keyframes breathe { 50% { opacity: .5; } }
     .cell.full { border: 0; background-color: var(--well); }
     .cell.sel { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px #fff; }
-    .hintrow { margin-top: 16px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hintrow { margin-top: 8px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .hintrow b { font-weight: 400; font-size: 16px; display: block; }
     .hintrow span { font: 11px var(--mono); color: var(--muted); }
     .rm { flex: none; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
-    .trayhead { margin-top: 10px; display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--muted); }
+    .trayhead { margin-top: 4px; display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--muted); }
     .tray { margin: 6px -24px 0; padding: 0 24px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
     .tray::-webkit-scrollbar { display: none; }
-    .tile { flex: none; position: relative; width: 72px; height: 54px; background: var(--well) center/cover no-repeat; transition: opacity .2s; }
+    .tile { flex: none; position: relative; width: 64px; height: 48px; background: var(--well) center/cover no-repeat; transition: opacity .2s; }
     .tile .nm { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 4px 3px; background: linear-gradient(transparent, rgba(0,0,0,0.6)); color: #fff; font: 9px var(--mono); text-align: left; white-space: nowrap; overflow: hidden; }
     .tile .bd { position: absolute; right: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 4px; background: var(--accent); color: #fff; font: 10px var(--mono); display: grid; place-items: center; }
-    .ready { margin-top: 12px; display: flex; align-items: center; gap: 8px; font: 12px var(--mono); color: var(--muted); }
+    .ready { display: flex; align-items: center; gap: 8px; font: 12px var(--mono); color: var(--muted); min-height: 32px; }
     #screen-printing { padding: 0 !important; display: none; }
     #screen-printing.active { display: block; }
-    #screen-printing .col { padding-top: calc(28px + var(--safe-t)); }
-    .reset { margin-top: 10px; font: 12px var(--mono); color: var(--muted); min-height: 44px; align-self: flex-start; }
+    #screen-printing .col { padding-top: calc(16px + var(--safe-t)); }
+    #screen-printing .pout { height: min(470px, 34dvh); }
+    #screen-printing .steps li { padding: 10px 0; gap: 8px; }
+    #screen-printing .home-in { margin-top: 18px; }
+    .reset { font: 12px var(--mono); color: var(--muted); min-height: 44px; display: flex; align-items: center; }
   </style>
 </head>
 <body>
@@ -70,19 +73,17 @@
     <ol id="plist" class="plist"></ol>
     <div class="spacer"></div>
     <button class="cta" data-go="list"><span id="start-label">Start the hunt</span><span>→</span></button>
-    <a class="reset" href="index.html">← Photo booth</a>
   </div></section>
 
   <!-- H2 · Checklist -->
   <section id="screen-list" class="screen"><div class="col">
-    <div class="toplinks"><button data-go="start">← Prompts</button><span>Photo hunt</span></div>
+    <div class="toplinks"><button data-go="start">← Prompts</button><button class="reset" data-act="reset" id="reset">Start over</button></div>
     <h1 class="mid" id="list-title">Find them all</h1>
     <div class="bar4"><i id="bar"></i></div>
     <span class="mono" style="margin-top:8px;font-size:12px" id="count">0 of 8 found · tap a prompt to take its photo</span>
     <div id="hl" class="hl"></div>
     <div class="spacer"></div>
     <button class="cta" id="to-print" data-go="print" disabled><span id="to-print-label">Find 2 more to print</span><span>→</span></button>
-    <button class="reset" data-act="reset" id="reset">Start over</button>
   </div></section>
 
   <!-- H3 · Print your favourites -->
@@ -97,9 +98,8 @@
     </div>
     <div class="spacer"></div>
     <div style="padding:0 24px">
-      <div class="ready"><span class="dot"></span><span>SELPHY CP1500 · AirPrint · house Wi-Fi</span></div>
-      <button class="cta" style="margin-top:12px" id="print-btn" data-act="print" disabled><span id="print-label">Fill 2 more</span><span>→</span></button>
-      <button class="reset" data-act="share" style="align-self:center;margin:4px auto 0;display:block">Print not opening? Share instead</button>
+      <div class="ready"><span class="dot"></span><span>SELPHY · AirPrint</span></div>
+      <button class="cta" style="margin-top:6px" id="print-btn" data-act="print" disabled><span id="print-label">Fill 2 more</span><span>→</span></button>
     </div>
   </div></section>
 

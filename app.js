@@ -319,7 +319,6 @@ function renderSelect() {
   const ready = S.mode && k >= cfg.min;
   $('#print-label').textContent = S.mode === 'single' && k > 1 ? `Print ${k}` : 'Print';
   $('#print-btn').disabled = !(ready && S.blobs);
-  $('#share-btn').classList.toggle('hidden', !(ready && S.blobs));
   if (ready && !S.blobs) prerender();
 }
 
@@ -335,7 +334,6 @@ async function prerender() {
   S.blobs = blobs;
   preparePrint(blobs);
   $('#print-btn').disabled = false;
-  $('#share-btn').classList.remove('hidden');
 }
 
 function pick(i) {
@@ -348,7 +346,7 @@ function pick(i) {
   renderSelect();
 }
 
-// Print opens AirPrint's print options straight away; "Share instead" is the backup.
+// Print opens AirPrint's print options straight away; if that isn't available, the share menu opens instead.
 async function doPrint(viaShare = false) {
   if (!S.blobs) return;
   const blobs = S.blobs;
@@ -467,7 +465,6 @@ document.addEventListener('click', (e) => {
     gallery: openGallery,
     'gal-go': galGo,
     print: () => doPrint(),
-    share: () => doPrint(true),
   })[a.dataset.act]?.();
 });
 

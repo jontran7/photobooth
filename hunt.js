@@ -163,7 +163,7 @@ async function prerender() {
   $('#print-btn').disabled = false;
 }
 
-// Print opens AirPrint's print options straight away; the share menu is the backup.
+// Print opens AirPrint's print options straight away; if that isn't available, the share menu opens instead.
 async function doPrint(viaShare = false) {
   if (!P.blob) return;
   const blob = P.blob;
@@ -184,7 +184,6 @@ document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]'); if (go && !go.disabled) { if (printing) { printing.stop(); printing = null; } return show(go.dataset.go); }
   const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
   if (a.dataset.act === 'print') doPrint();
-  if (a.dataset.act === 'share') doPrint(true);
   if (a.dataset.act === 'remove' && P.sel !== null) { const f = P.fills.slice(); f[P.sel] = null; setFills(f, P.sel, null); }
   if (a.dataset.act === 'reset') {
     if (!a.dataset.armed) {

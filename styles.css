@@ -45,9 +45,10 @@ img { display: block; }
 .toast { position: fixed; left: 50%; bottom: calc(104px + var(--safe-b)); transform: translate(-50%, 20px); background: var(--ink); color: #fff; font: 13px var(--mono); padding: 10px 16px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; max-width: 90vw; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes drop { from { opacity: 0; transform: translateY(28px) rotate(-2deg) scale(.96); } to { opacity: 1; transform: none; } }
+/* photos rise in from below, overshoot a little and settle (a small bounce) */
+@keyframes drop { 0% { opacity: 0; transform: translateY(44px); } 55% { opacity: 1; transform: translateY(-10px); } 75% { transform: translateY(4px); } 90% { transform: translateY(-1.5px); } 100% { opacity: 1; transform: none; } }
 .rise { animation: rise .6s ease-out both; }
-.drop { animation: drop .7s cubic-bezier(.2,.7,.2,1) both; }
+.drop { animation: drop .85s cubic-bezier(.25,.8,.35,1) both; }
 
 /* ---------- Home ---------- */
 #screen-home { padding: calc(64px + var(--safe-t)) 0 calc(48px + var(--safe-b)); }
@@ -180,7 +181,6 @@ body.phone .ipad-only { display: none; }
 .hintx { display: flex; flex-direction: column; gap: 3px; }
 .hintx b { font-weight: 400; font-size: 17px; }
 .hintx span { font: 12px var(--mono); color: var(--muted); }
-.sharelink { margin-left: auto; font: 13px var(--mono); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
 .addmore { font: 13px var(--mono); color: var(--ink); min-height: 44px; }
 
 /* ---------- Printing ---------- */
@@ -218,6 +218,10 @@ body.phone .ipad-only { display: none; }
 
 /* ---------- Phone sizes ---------- */
 @media (max-width: 600px) {
+  #screen-printing { padding-top: calc(16px + var(--safe-t)); }
+  .pout { height: min(470px, 34dvh); }
+  .steps li { padding: 10px 0; gap: 8px; }
+  .home-in { margin-top: 18px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .card { min-height: 0; padding: 14px 12px; gap: 10px; }
   .card .nm { font-size: 16px; }
@@ -246,3 +250,12 @@ body.phone .ipad-only { display: none; }
   .go .lab { font-size: 24px; }
 }
 
+
+/* Short phone screens: keep the printing screen's countdown in view */
+@media (max-height: 700px) {
+  .pout { height: 26dvh !important; }
+  .pnote { display: none; }
+  .steps li { padding: 8px 0 !important; }
+  .steps .nm { font-size: 17px; }
+  .pbox { height: 76px; }
+}
