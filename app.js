@@ -197,6 +197,31 @@ function stopCamera() {
   $('.bzoom').classList.remove('hidden');
 }
 
+// Before the browser asks for the camera, a heads-up for 5 seconds so nobody is caught off guard.
+// Skipped when camera access is already allowed. Resolves false if the person left the screen meanwhile.
+let headsRun = 0;
+async function headsUp(secs = 5) {
+  const run = ++headsRun;
+  let state = 'prompt';
+  try { state = (await navigator.permissions.query({ name: 'camera' })).state; } catch {}
+  if (state === 'granted') return true;
+  const box = $('#cam-heads'), bar = $('#heads-bar');
+  $('.warming').classList.add('hidden');
+  box.classList.remove('hidden');
+  $('#cam-status').textContent = 'Camera permission next';
+  bar.style.transition = 'none'; bar.style.width = '0';
+  void bar.offsetWidth;
+  bar.style.transition = `width ${secs}s linear`; bar.style.width = '100%';
+  for (let s = secs; s > 0; s--) {
+    $('#heads-count').textContent = `Asking in ${s}…`;
+    await sleep(1000);
+    if (run !== headsRun || document.body.dataset.screen !== 'warm') { if (run === headsRun) box.classList.add('hidden'); return false; }
+  }
+  box.classList.add('hidden');
+  $('.warming').classList.remove('hidden');
+  $('#cam-status').textContent = 'Starting camera…';
+  return true;
+}
 async function openWarm() {
   const w = $('#screen-warm');
   w.classList.remove('ready');
@@ -205,6 +230,7 @@ async function openWarm() {
   $('.warming').classList.remove('hidden');
   show('warm');
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return camError('Open this page from its https:// address to use the camera.');
+  if (!(await headsUp())) return; // left the screen during the heads-up
   const t0 = Date.now();
   try { await startCamera(); } catch (err) {
     return camError(err && err.name === 'NotAllowedError' ? 'Camera access is off. Allow it in Settings › Safari › Camera, then try again.' : 'This device could not start its camera.');

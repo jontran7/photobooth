@@ -122,6 +122,12 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 #screen-warm.ready .cancel { color: rgba(255,255,255,0.72); }
 .cam-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: var(--soft); font-size: 15px; }
 .cam-error b { font-weight: 500; color: var(--ink); font-size: 18px; }
+.cam-heads { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--soft); font-size: 16px; }
+.cam-heads b { font-weight: 400; color: var(--ink); font-size: clamp(22px, 3.4vw, 28px); letter-spacing: -0.02em; }
+.cam-heads em { font-style: normal; color: var(--accent); }
+.cam-heads .headsbar { margin-top: 10px; width: 160px; height: 2px; background: rgba(128,128,128,0.25); overflow: hidden; }
+.cam-heads .headsbar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.cam-heads .hc { font: 13px var(--mono); color: var(--muted); }
 
 /* Zoom switch (1x, 1.5x, 2x), on the warm-up screen and in the booth */
 .zoom { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--rule); font: 13px var(--mono); }
