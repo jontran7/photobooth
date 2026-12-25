@@ -1,5 +1,5 @@
 import { renderPrint } from './render.js';
-import { printBlobs, preparePrint, printPrepared, preferShare } from './print.js';
+import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
 
 const PROMPTS = [
@@ -147,7 +147,14 @@ async function prerender() {
 async function doPrint(viaShare = false) {
   if (!P.blobs) return;
   const blobs = P.blobs;
-  let r = viaShare || preferShare() ? 'failed' : printPrepared(); // iPad/iPhone: share sheet → Print
+  let r;
+  if (boothPrinter() && !viaShare) {
+    // the printer box sends it straight to the SELPHY; if it can't be reached, use the print window
+    r = await sendToBoothPrinter(blobs);
+    if (r === 'failed') { toast('Couldn’t reach the printer box, opening print options'); r = printPrepared(); }
+  } else {
+    r = viaShare ? 'failed' : printPrepared();
+  }
   if (r === 'failed') r = await printBlobs(blobs, 'phran-clan-hunt');
   if (r === 'cancelled') return;
   if (r === 'failed') { toast('Printing isn’t available here.'); return; }

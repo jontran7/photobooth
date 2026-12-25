@@ -19,6 +19,39 @@ export function preferShare() {
   return ios && canShareFiles();
 }
 
+// ---------- Booth printer box (optional) ----------
+// An ESP32 on the same Wi-Fi (arduino/selphy_bridge) prints straight to the SELPHY at full size, with no
+// print screens. Turn it on for this device by opening the app once with ?printer=photobooth-printer.local
+// (and off again with ?printer=off).
+const PRINTER_KEY = 'phran-printer';
+try {
+  const q = new URLSearchParams(location.search).get('printer');
+  if (q === 'off') localStorage.removeItem(PRINTER_KEY);
+  else if (q) localStorage.setItem(PRINTER_KEY, q.replace(/^https?:\/\//, '').replace(/\/.*$/, ''));
+} catch {}
+export function boothPrinter() { try { return localStorage.getItem(PRINTER_KEY) || ''; } catch { return ''; } }
+
+// Call straight from the tap (it opens a tab). The box's page takes the JPEGs, sends them on, and closes.
+// Resolves 'sent' or 'failed'.
+export function sendToBoothPrinter(blobs) {
+  const host = boothPrinter();
+  if (!host) return Promise.resolve('failed');
+  const origin = 'http://' + host;
+  let w = null;
+  try { w = window.open(origin + '/send', 'phran-printer'); } catch {}
+  if (!w) return Promise.resolve('failed');
+  return new Promise((resolve) => {
+    const done = (r) => { clearTimeout(timer); removeEventListener('message', onMsg); resolve(r); };
+    const timer = setTimeout(() => { try { w.close(); } catch {} done('failed'); }, 20000);
+    function onMsg(e) {
+      if (e.origin !== origin || !e.data) return;
+      if (e.data.ready) w.postMessage({ blobs }, origin);
+      else if ('ok' in e.data) done(e.data.ok ? 'sent' : 'failed');
+    }
+    addEventListener('message', onMsg);
+  });
+}
+
 // Call straight from a tap: browsers only open the share sheet during a user gesture,
 // so render the images before the tap. Returns 'shared', 'cancelled', 'dialog' or 'failed'.
 export async function printBlobs(blobs, base = 'phran-clan-print') {
