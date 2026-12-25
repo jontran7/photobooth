@@ -96,7 +96,7 @@ async function buildHome() {
   const phone = document.body.classList.contains('phone');
   $('#lead-eyebrow').textContent = useReel && !phone ? 'From the gallery' : 'A Phran Clan Christmas 2026';
   $('#lead-sub').textContent = phone ? 'Print photos from your phone on the SELPHY.'
-    : useReel ? `${n} photos so far · tap the reel to see them all` : 'Take four, print your favourites.';
+    : useReel ? `${n} photos so far` : 'Take four, print your favourites.';
   $('#shots-count').textContent = 'ready';
 }
 
