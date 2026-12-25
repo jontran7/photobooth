@@ -197,29 +197,32 @@ function stopCamera() {
   $('.bzoom').classList.remove('hidden');
 }
 
-// "How it works" in the viewfinder for a few seconds before the camera starts: four photos, the countdown
-// for each, and (only when the browser is going to ask) a note about the camera request.
-// Resolves false if the person left the screen meanwhile.
+// "Get ready!" in the viewfinder before the camera starts: four photos and the timer, plus (only when the
+// browser is going to ask) a note about the camera request. The camera starts when they tap Ready.
+// Resolves false if the person left the screen instead.
+const WORDS = { 3: 'three', 5: 'five', 10: 'ten' };
 let headsRun = 0;
-async function headsUp(secs = 5) {
+async function headsUp() {
   const run = ++headsRun;
   let state = 'prompt';
   try { state = (await navigator.permissions.query({ name: 'camera' })).state; } catch {}
   const asks = state !== 'granted';
-  const box = $('#cam-heads'), bar = $('#heads-bar');
-  $('#hw-secs').textContent = `${S.timer} seconds each`;
-  $('#hw-cam').classList.toggle('hidden', !asks);
+  const box = $('#cam-heads');
+  $('#gr-line').textContent = `Four photos, ${WORDS[S.timer] || S.timer} second timer for each.`;
+  $('#gr-note').classList.toggle('hidden', !asks);
   $('.warming').classList.add('hidden');
   box.classList.remove('hidden');
-  $('#cam-status').textContent = asks ? 'Camera permission next' : 'Getting ready';
-  bar.style.transition = 'none'; bar.style.width = '0';
-  void bar.offsetWidth;
-  bar.style.transition = `width ${secs}s linear`; bar.style.width = '100%';
-  for (let s = secs; s > 0; s--) {
-    $('#heads-count').textContent = `Starting in ${s}…`;
-    await sleep(1000);
-    if (run !== headsRun || document.body.dataset.screen !== 'warm') { if (run === headsRun) box.classList.add('hidden'); return false; }
-  }
+  $('#cam-status').textContent = asks ? 'Camera permission next' : 'Get ready';
+  const ok = await new Promise((resolve) => {
+    const btn = $('#gr-ready');
+    const go = () => { btn.removeEventListener('click', go); clearInterval(watch); resolve(true); };
+    // stop waiting if they leave the screen (Cancel) or the screen is opened again
+    const watch = setInterval(() => {
+      if (run !== headsRun || document.body.dataset.screen !== 'warm') { btn.removeEventListener('click', go); clearInterval(watch); resolve(false); }
+    }, 300);
+    btn.addEventListener('click', go);
+  });
+  if (!ok) { if (run === headsRun) box.classList.add('hidden'); return false; }
   box.classList.add('hidden');
   $('.warming').classList.remove('hidden');
   $('#cam-status').textContent = 'Starting camera…';

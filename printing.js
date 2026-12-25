@@ -19,7 +19,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
   const total = Math.max(1, urls.length);
   root.innerHTML = `
     <div class="printer" aria-hidden="true">
-      <div class="pbox"><span class="ring"></span><span class="ring"></span><span class="slot"></span><span class="light pulse"></span></div>
+      <div class="pbox"><span class="rings"><span class="ring"></span><span class="ring"></span></span><span class="slot"></span><span class="light pulse"></span></div>
       <div class="sending"><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sdot"></span><span class="sipad"></span></div>
       <div class="pout"><div class="sheet live" style="transform:translateY(-330px)"></div></div>
     </div>
@@ -70,6 +70,7 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
     // a blank sheet slides up into the paper tray from below...
     at(feed, () => {
       printer.classList.remove('is-sending');
+      printer.classList.remove('is-settling');
       printer.classList.add('is-waking');
       fillSheet(live, urls[j]);
       live.style.animation = 'none';
@@ -95,7 +96,10 @@ export function mountPrinting(root, { urls, onHome, homeLabel = 'Returning to ho
     // yellow, magenta, cyan: one slow pass each, then a short rest while the ink changes
     for (let k = 0; k < 3; k++) {
       at(base + k * STEP, () => {
-        if (k === 0) printer.classList.remove('is-waking'); // the paper is in: printing starts
+        if (k === 0) { // the paper is in: printing starts, and the waking-up rings and glow fade out
+          printer.classList.replace('is-waking', 'is-settling');
+          setTimeout(() => printer.classList.remove('is-settling'), 1200);
+        }
         live.style.transition = 'none';
         // a different keyframes name for each pass, so Safari always replays the move
         live.style.animation = `pass${k + 1} ${PASS / 1000}s linear 1 both`;
