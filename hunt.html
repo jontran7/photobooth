@@ -52,10 +52,11 @@
     .dots { display: flex; gap: 6px; } .dots i { width: 7px; height: 7px; border-radius: 50%; background: #cfccc4; transition: background .2s; } .dots i.on { background: var(--accent); }
     .hint3 { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
     .cell { position: absolute; left: 5.33%; width: 89.33%; height: 40.73%; box-sizing: border-box; background: #faf9f6 center/cover no-repeat; border: 1.5px dashed #b9b6ad; display: grid; place-items: center; font: 11px var(--mono); color: var(--faint); }
-    .cell.c0 { top: 2.92%; } .cell.c1 { top: 47.94%; }
-    .pcap { position: absolute; left: 0; right: 0; top: 92.1%; text-align: center; pointer-events: none; line-height: 1; }
+    .cell.c0 { top: 3.29%; } .cell.c1 { top: 47.31%; }
+    .pcap { position: absolute; left: 0; right: 0; top: 91.16%; text-align: center; pointer-events: none; line-height: 1; }
     .pcap b { display: block; font: 400 3.43cqh 'Inter', sans-serif; color: var(--ink, #121214); }
     .pcap i { display: block; margin-top: 0.75cqh; font: normal 400 2.06cqh var(--mono); color: #6a6a72; }
+    .pst { position: absolute; aspect-ratio: 1; height: auto; pointer-events: none; filter: drop-shadow(1.3px 0 0 #fff) drop-shadow(-1.3px 0 0 #fff) drop-shadow(0 1.3px 0 #fff) drop-shadow(0 -1.3px 0 #fff) drop-shadow(0 2px 3px rgba(20,20,30,0.22)); }
     .cell.active { border: 2px solid var(--accent); color: var(--accent); background-color: #f7f5ff; animation: breathe 1.4s ease-in-out infinite; }
     @keyframes breathe { 50% { opacity: .5; } }
     .cell.full { border: 0; background-color: var(--well); }

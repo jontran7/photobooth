@@ -1,4 +1,4 @@
-import { renderPrint } from './render.js';
+import { renderPrint, STICKERS, W, H } from './render.js';
 import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountConfetti } from './doodles.js';
@@ -116,10 +116,13 @@ function cellHTML(i, k) {
     ? `<div class="cell c${k} full" style="background-image:url('${p.url}')" aria-label="${esc(PROMPTS[i][1])}"></div>`
     : `<div class="cell c${k}">${esc(PROMPTS[i][1])}</div>`;
 }
+// the Holiday stickers border (print border B), placed as on the print
+const STICKER_HTML = STICKERS.twoup.map(([name, x, y, size, deg]) =>
+  `<img class="pst" src="doodles/${name}.svg" alt="" style="left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%;width:${(size / W * 100).toFixed(2)}%;transform:rotate(${deg}deg)">`).join('');
 function renderPrintScreen() {
   const date = esc(dateText());
   $('#sheets').innerHTML = Array.from({ length: SHEETS }, (_, s) =>
-    `<div class="pv" aria-label="Sheet ${s + 1} of ${SHEETS}">${cellHTML(2 * s, 0)}${cellHTML(2 * s + 1, 1)}<div class="pcap"><b>A Phran Clan Christmas</b><i>${date}</i></div></div>`).join('');
+    `<div class="pv" aria-label="Sheet ${s + 1} of ${SHEETS}">${cellHTML(2 * s, 0)}${cellHTML(2 * s + 1, 1)}<div class="pcap"><b>A Phran Clan Christmas</b><i>${date}</i></div>${STICKER_HTML}</div>`).join('');
   $('#dots').innerHTML = Array.from({ length: SHEETS }, (_, s) => `<i data-dot="${s}"></i>`).join('');
   $('#sheets').scrollLeft = 0;
   onSheetScroll();
@@ -142,7 +145,7 @@ let seq = 0;
 async function prerender() {
   const s = ++seq;
   const blobs = [];
-  for (let k = 0; k < SHEETS; k++) blobs.push(await renderPrint('twoup', [photos[2 * k].img, photos[2 * k + 1].img]));
+  for (let k = 0; k < SHEETS; k++) blobs.push(await renderPrint('twoup', [photos[2 * k].img, photos[2 * k + 1].img], { border: 'stickers' }));
   if (s !== seq) return;
   P.blobs = blobs;
   preparePrint(blobs);

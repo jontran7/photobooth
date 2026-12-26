@@ -90,7 +90,7 @@ export const LAYOUTS = {
 // "Holiday stickers": die-cut doodle stickers (a white edge and a soft shadow) on the photo corners,
 // as on the design canvas (Print border B). Positions are in print px: [doodle, left, top, size, degrees].
 export const BORDERS = { stickers: 'Holiday stickers', none: 'Plain' };
-const STICKERS = {
+export const STICKERS = {
   twoup: [['christmas-tree', 17, 17.5, 190, -14], ['gift', 968, 649.5, 180, 12], ['wreath', 19, 745, 160, 10],
           ['ornament', 988, 1407, 170, -10], ['hot-cocoa', 40, 1565, 150, -8]],
   strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 781, 118, 12],
