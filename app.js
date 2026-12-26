@@ -617,17 +617,19 @@ async function openGallery(pick = []) {
   $('#gal-count').textContent = n ? `${n} photo${n === 1 ? '' : 's'}` : '';
   $('#gal-num').textContent = phone ? '01' : '02';
   $('#gal-h').textContent = phone ? 'Print my photos' : 'Gallery';
-  $('#gal-sub').textContent = phone ? 'Add photos from your camera roll, then tap up to 4 to print' : 'Tap up to 4 photos to print them again';
-  $('#gal-empty').classList.toggle('hidden', phone || n > 0);
+  $('#gal-sub').textContent = phone ? 'Add photos from your camera roll, then tap up to 4 to print' : 'Tap up to 4 photos to print, or add photos from this iPad';
+  $('#gal-empty').classList.add('hidden'); // the add tile is always there
   $('.galreset').classList.toggle('hidden', !n);
   const tile = (it, i) => `<div class="shot drop" style="animation-delay:${Math.min(i, 9) * 0.05}s">
       <div class="pic" style="background-image:url('${it.url}')"></div>
       <button data-gpick="${i}" aria-pressed="false" aria-label="Choose ${it.hunt ? 'photo hunt ' : ''}photo ${i + 1}"><span class="badge"></span></button>
     </div>`;
   const own = G.items.filter((it) => !it.hunt).length;
-  $('#gal').innerHTML = !phone ? G.items.map(tile).join('')
+  const add = `<div class="addw drop"><button class="galadd" data-act="gal-add"><span class="plus">+</span>Add photos<small>from your ${phone ? 'camera roll' : 'photo library'}</small></button></div>`;
+  // the iPad can add photos too (say, ones AirDropped from a phone), as a backup way to print them
+  $('#gal').innerHTML = !phone ? add + G.items.map(tile).join('')
     : '<p class="galsec">Your photos</p>'
-      + '<div class="addw drop"><button class="galadd" data-act="gal-add"><span class="plus">+</span>Add photos<small>from your camera roll</small></button></div>'
+      + add
       + G.items.slice(0, own).map(tile).join('')
       + (own < n ? '<p class="galsec">From your photo hunt</p>' + G.items.slice(own).map((it, j) => tile(it, own + j)).join('') : '');
   renderGallery();
@@ -691,7 +693,8 @@ $('#file').addEventListener('change', async (e) => {
   const photos = [];
   for (const f of files) { try { photos.push(await fileToPhoto(f)); } catch {} }
   if (!photos.length) { toast('Couldn’t open those photos. Try JPEG or PNG.'); return; }
-  if (isPhone()) {
+  if (isPhone() || addToGallery) {
+    addToGallery = false;
     const keys = [];
     for (const p of photos) { const k = await saveShot(p.blob); if (k != null) keys.push(k); URL.revokeObjectURL(p.url); }
     const chosen = G.picks.filter((i) => !G.items[i].hunt).map((i) => G.items[i].key);
@@ -699,7 +702,8 @@ $('#file').addEventListener('change', async (e) => {
   }
   openSelect(photos, 'upload');
 });
-function pickFiles() { const f = $('#file'); f.value = ''; f.click(); }
+let addToGallery = false; // set by the gallery's Add photos tile
+function pickFiles(toGallery = false) { addToGallery = toGallery; const f = $('#file'); f.value = ''; f.click(); }
 
 // ---------- Wiring ----------
 document.addEventListener('click', (e) => {
@@ -734,7 +738,7 @@ document.addEventListener('click', (e) => {
     gallery: () => openGallery(),
     'gal-go': galGo,
     'gal-reset': () => (isPhone() ? phoneDelete() : openPasscode()),
-    'gal-add': pickFiles,
+    'gal-add': () => pickFiles(true),
     'pc-cancel': closePasscode,
     print: () => doPrint(),
   })[a.dataset.act]?.();
