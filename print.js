@@ -19,6 +19,13 @@ export function preferShare() {
   return ios && canShareFiles();
 }
 
+// Phones: the print window sends the SELPHY a document page it won't print (nothing comes out), so phones share
+// the finished JPEGs instead; choosing Print in the share menu prints them as photos, full size on the 4x6 card.
+// The iPad keeps the one-tap print window.
+export function phoneShare() {
+  return Math.min(screen.width, screen.height) < 600 && canShareFiles();
+}
+
 // ---------- Booth printer box (optional) ----------
 // An ESP32 on the same Wi-Fi (arduino/selphy_bridge) prints straight to the SELPHY at full size, with no
 // print screens. Turn it on for this device by opening the app once with ?printer=photobooth-printer.local

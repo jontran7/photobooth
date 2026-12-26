@@ -1,5 +1,5 @@
 import { renderPrint, STICKERS, W, H } from './render.js';
-import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
+import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter, phoneShare } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountConfetti } from './doodles.js';
 
@@ -153,12 +153,17 @@ async function prerender() {
   $('#print-btn').disabled = false;
 }
 
-// Print opens AirPrint's print options straight away (all four sheets); if that isn't available, the share menu opens instead.
+// Print: on a phone the share menu opens (choose Print, then the SELPHY); elsewhere AirPrint's print options open straight away
+// (all four sheets), with the share menu if that isn't available.
 async function doPrint(viaShare = false) {
   if (!P.blobs) return;
   const blobs = P.blobs;
   let r;
-  if (boothPrinter() && !viaShare) {
+  if (phoneShare() && !boothPrinter()) {
+    // phones: the share menu (choose Print there); opening it has to be the first thing the tap does
+    toast('Choose Print, then the SELPHY', 6000);
+    r = await printBlobs(blobs, 'phran-clan-hunt');
+  } else if (boothPrinter() && !viaShare) {
     // the printer box sends it straight to the SELPHY; if it can't be reached, use the print window
     r = await sendToBoothPrinter(blobs);
     if (r === 'failed') { toast('Couldn’t reach the printer box, opening print options'); r = printPrepared(); }

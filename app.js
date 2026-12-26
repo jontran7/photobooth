@@ -1,5 +1,5 @@
 import { renderPrint, LAYOUTS, PHOTO_RATIO, BORDERS, FILTERS } from './render.js';
-import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter } from './print.js';
+import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter, phoneShare } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountDoodles, mountConfetti } from './doodles.js';
 
@@ -515,7 +515,11 @@ async function doPrint(viaShare = false) {
   if (!S.blobs) return;
   const blobs = S.blobs;
   let r;
-  if (boothPrinter() && !viaShare) {
+  if (phoneShare() && !boothPrinter()) {
+    // phones: the share menu (choose Print there); opening it has to be the first thing the tap does
+    toast('Choose Print, then the SELPHY', 6000);
+    r = await printBlobs(blobs);
+  } else if (boothPrinter() && !viaShare) {
     // the printer box sends it straight to the SELPHY; if it can't be reached, use the print window
     r = await sendToBoothPrinter(blobs);
     if (r === 'failed') { toast('Couldn’t reach the printer box, opening print options'); r = printPrepared(); }
