@@ -97,6 +97,16 @@ body.phone .row .t { font-size: clamp(19px, 5.5vw, 30px); white-space: nowrap; }
 #screen-gallery .printbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; background: linear-gradient(rgba(244,243,239,0), var(--paper)); pointer-events: none; }
 .gal { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; padding: 0 10px; }
 .galempty { margin-top: 40px; color: var(--soft); font-size: 17px; }
+/* crop: the photo under a fixed frame (the two-photo print's photo shape); outside the frame is dimmed */
+#screen-crop { padding: calc(40px + var(--safe-t)) clamp(20px, 7.7vw, 64px) 0; }
+#screen-crop .printbar { padding-top: 12px; padding-bottom: calc(32px + var(--safe-b)); }
+.cropstage { position: relative; flex: 1; min-height: 200px; margin-top: 20px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.cropstage:active { cursor: grabbing; }
+.cropstage img { position: absolute; max-width: none; pointer-events: none; }
+.cropframe { position: absolute; box-shadow: 0 0 0 10px #fff, 0 0 0 9999px rgba(244,243,239,.82); pointer-events: none; }
+.cropframe::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255,255,255,.55) 0 calc(33.33% + .5px), transparent 0 calc(66.67% - .5px), rgba(255,255,255,.55) 0 calc(66.67% + .5px), transparent 0), linear-gradient(transparent calc(33.33% - .5px), rgba(255,255,255,.55) 0 calc(33.33% + .5px), transparent 0 calc(66.67% - .5px), rgba(255,255,255,.55) 0 calc(66.67% + .5px), transparent 0); }
+.cropzoom { display: flex; align-items: center; gap: 14px; margin-top: 18px; font: 18px var(--mono); color: var(--muted); }
+.cropzoom input { flex: 1; accent-color: var(--accent); min-height: 44px; }
 /* phone gallery: section labels across the grid, and the add-from-camera-roll tile */
 .galsec { grid-column: 1 / -1; margin: 6px -10px -6px; font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .galsec:not(:first-child) { margin-top: 14px; }

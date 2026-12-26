@@ -674,6 +674,118 @@ async function galGo() {
   if (photos.length) openSelect(photos, 'gallery');
 }
 
+// ---------- Crop (photos added to the gallery) ----------
+// Each added photo is cropped to PHOTO_RATIO, the shape of a photo on the two-photo print (and the strip),
+// so it prints exactly as framed here.
+const C = { photos: [], i: 0, out: [], keep: [], z: 1, s0: 1, ox: 0, oy: 0, f: null };
+function openCrop(photos) {
+  C.photos = photos; C.i = 0; C.out = [];
+  C.keep = G.picks.filter((i) => !G.items[i].hunt).map((i) => G.items[i].key); // photos already chosen stay chosen
+  $('#crop-num').textContent = isPhone() ? '02' : '03';
+  show('crop');
+  cropLoad();
+}
+function cropLoad() {
+  const p = C.photos[C.i], n = C.photos.length, last = C.i === n - 1;
+  $('#crop-img').src = p.url;
+  $('#crop-count').textContent = `Photo ${C.i + 1} of ${n}`;
+  $('#crop-title').textContent = n > 1 ? `Crop photo ${C.i + 1} of ${n}` : 'Crop your photo';
+  $('#crop-hint').textContent = last ? 'then it joins the gallery' : 'then the next one';
+  $('#crop-go-lab').textContent = last ? (n > 1 ? `Add ${n} photos` : 'Add photo') : 'Next';
+  C.z = 1; $('#crop-zoom').value = 1; C.f = null;
+  requestAnimationFrame(() => cropLayout(true));
+}
+// lays out the frame to fit the stage, and keeps the photo covering it
+function cropLayout(center = false) {
+  const st = $('#crop-stage'), p = C.photos[C.i];
+  if (!p || !st.clientWidth) return;
+  const iw = p.img.width, ih = p.img.height, pad = 10;
+  const sw = st.clientWidth, sh = st.clientHeight;
+  const fw = Math.min(sw - 2 * pad, (sh - 2 * pad) * PHOTO_RATIO), fh = fw / PHOTO_RATIO;
+  const prev = C.f;
+  C.f = { x: (sw - fw) / 2, y: (sh - fh) / 2, w: fw, h: fh };
+  C.s0 = Math.max(fw / iw, fh / ih);
+  if (center || !prev) { const s = C.s0 * C.z; C.ox = (fw - iw * s) / 2; C.oy = (fh - ih * s) * 0.45; }
+  else { const k = fw / prev.w; C.ox *= k; C.oy *= k; }
+  const fr = $('#crop-frame').style;
+  fr.left = C.f.x + 'px'; fr.top = C.f.y + 'px'; fr.width = fw + 'px'; fr.height = fh + 'px';
+  cropDraw();
+}
+function cropClamp() {
+  const p = C.photos[C.i], s = C.s0 * C.z;
+  C.ox = Math.min(0, Math.max(C.f.w - p.img.width * s, C.ox));
+  C.oy = Math.min(0, Math.max(C.f.h - p.img.height * s, C.oy));
+}
+function cropDraw() {
+  if (!C.f) return;
+  cropClamp();
+  const p = C.photos[C.i], s = C.s0 * C.z, im = $('#crop-img').style;
+  im.left = C.f.x + C.ox + 'px'; im.top = C.f.y + C.oy + 'px';
+  im.width = p.img.width * s + 'px'; im.height = p.img.height * s + 'px';
+}
+// zoom to z, keeping the stage point (px, py) still
+function cropZoom(z, px, py) {
+  z = Math.min(4, Math.max(1, z));
+  if (px == null) { px = C.f.x + C.f.w / 2; py = C.f.y + C.f.h / 2; }
+  const k = z / C.z, fx = px - C.f.x, fy = py - C.f.y;
+  C.ox = fx - (fx - C.ox) * k; C.oy = fy - (fy - C.oy) * k;
+  C.z = z; $('#crop-zoom').value = z;
+  cropDraw();
+}
+{
+  const st = $('#crop-stage'), pts = new Map();
+  let last = null;
+  const local = (e) => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const gesture = () => {
+    const v = [...pts.values()];
+    if (v.length === 1) return { x: v[0][0], y: v[0][1], d: 0 };
+    return { x: (v[0][0] + v[1][0]) / 2, y: (v[0][1] + v[1][1]) / 2, d: Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) };
+  };
+  st.addEventListener('pointerdown', (e) => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); last = gesture(); });
+  st.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId) || !C.f) return;
+    pts.set(e.pointerId, local(e));
+    const g = gesture();
+    if (last && pts.size >= 2 && last.d && g.d) cropZoom(C.z * g.d / last.d, g.x, g.y);
+    if (last) { C.ox += g.x - last.x; C.oy += g.y - last.y; cropDraw(); }
+    last = g;
+  });
+  const up = (e) => { pts.delete(e.pointerId); last = pts.size ? gesture() : null; };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); cropZoom(C.z * Math.exp(-e.deltaY / 400), x, y); }, { passive: false });
+  $('#crop-zoom').addEventListener('input', (e) => cropZoom(Number(e.target.value)));
+  addEventListener('resize', () => { if (document.body.dataset.screen === 'crop') cropLayout(); });
+}
+// the framed part of the photo as a JPEG (up to the photo's own detail, at most 2000 px wide)
+async function cropBlob() {
+  const p = C.photos[C.i], s = C.s0 * C.z;
+  const sx = -C.ox / s, sy = -C.oy / s, sw = C.f.w / s, sh = C.f.h / s;
+  const w = Math.round(Math.min(2000, sw)), h = Math.round(w / PHOTO_RATIO);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.drawImage(p.img, sx, sy, sw, sh, 0, 0, w, h);
+  return await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+}
+async function cropNext() {
+  const btn = $('#crop-go'); if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    C.out.push(await cropBlob());
+    if (C.i < C.photos.length - 1) { C.i++; cropLoad(); return; }
+    const keys = [];
+    for (const b of C.out) { const k = await saveShot(b); if (k != null) keys.push(k); }
+    C.photos.forEach((p) => URL.revokeObjectURL(p.url));
+    C.photos = []; C.out = [];
+    await openGallery([...keys, ...C.keep]);
+    toast(keys.length > 1 ? `Added ${keys.length} photos` : 'Photo added');
+  } finally { btn.disabled = false; }
+}
+function cropCancel() {
+  C.photos.forEach((p) => URL.revokeObjectURL(p.url));
+  C.photos = []; C.out = [];
+  openGallery();
+}
+
 // ---------- Upload ----------
 async function fileToPhoto(file) {
   const u = URL.createObjectURL(file);
@@ -695,10 +807,7 @@ $('#file').addEventListener('change', async (e) => {
   if (!photos.length) { toast('Couldn’t open those photos. Try JPEG or PNG.'); return; }
   if (isPhone() || addToGallery) {
     addToGallery = false;
-    const keys = [];
-    for (const p of photos) { const k = await saveShot(p.blob); if (k != null) keys.push(k); URL.revokeObjectURL(p.url); }
-    const chosen = G.picks.filter((i) => !G.items[i].hunt).map((i) => G.items[i].key);
-    return openGallery([...keys, ...chosen]);
+    return openCrop(photos); // crop each to the print's photo shape, then they join the gallery
   }
   openSelect(photos, 'upload');
 });
@@ -739,6 +848,8 @@ document.addEventListener('click', (e) => {
     'gal-go': galGo,
     'gal-reset': () => (isPhone() ? phoneDelete() : openPasscode()),
     'gal-add': () => pickFiles(true),
+    'crop-next': cropNext,
+    'crop-cancel': cropCancel,
     'pc-cancel': closePasscode,
     print: () => doPrint(),
   })[a.dataset.act]?.();

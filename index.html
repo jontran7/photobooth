@@ -84,6 +84,27 @@
     </div>
   </section>
 
+  <!-- Crop: photos added to the gallery are cropped one by one to the shape of the photos on a two-photo print -->
+  <section id="screen-crop" class="screen">
+    <div class="toplinks">
+      <button data-act="crop-cancel">← Cancel</button>
+      <span id="crop-count">Photo 1 of 1</span>
+    </div>
+    <div class="h" style="margin-top:16px"><span class="mono" id="crop-num">03</span><h1>Crop photos</h1></div>
+    <p class="mono" style="margin:10px 0 0">Drag to move, pinch or slide to zoom · the frame is a photo on the two-photo print</p>
+    <div id="crop-stage" class="cropstage" aria-label="Photo to crop">
+      <img id="crop-img" alt="" draggable="false">
+      <div id="crop-frame" class="cropframe"></div>
+    </div>
+    <div class="cropzoom"><span aria-hidden="true">−</span><input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">+</span></div>
+    <div class="printbar">
+      <div class="line">
+        <div class="hintx"><b id="crop-title">Crop photo 1</b><span id="crop-hint">then the next one</span></div>
+        <button class="go" id="crop-go" data-act="crop-next"><span class="lab" id="crop-go-lab">Next</span><span class="arrow">→</span></button>
+      </div>
+    </div>
+  </section>
+
   <!-- Camera warm-up -->
   <section id="screen-warm" class="screen fade">
     <div class="lookup" aria-hidden="true">
