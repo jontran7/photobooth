@@ -78,6 +78,11 @@
     #screen-printing .pout { height: min(470px, 34dvh); }
     #screen-printing .steps li { padding: 10px 0; gap: 8px; }
     #screen-printing .home-in { margin-top: 18px; }
+    .savebar { position: fixed; left: 50%; bottom: calc(104px + var(--safe-b)); transform: translate(-50%, 20px); display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; font: 13px var(--mono); padding: 6px 6px 6px 16px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 51; max-width: 92vw; white-space: nowrap; }
+    .savebar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .savebar button { min-height: 40px; padding: 0 12px; background: #fff; color: var(--ink); font: 13px var(--mono); }
+    .savelink { font: 12px var(--mono); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+    .savelink:disabled { color: var(--faint); text-decoration: none; }
     .reset { font: 12px var(--mono); color: var(--muted); min-height: 44px; display: flex; align-items: center; }
   </style>
 </head>
@@ -96,7 +101,7 @@
 
   <!-- H3 · Print the hunt: all 8 photos on four two-photo sheets, in hunt order -->
   <section id="screen-print" class="screen"><div class="col" style="padding-left:0;padding-right:0">
-    <div style="padding:0 24px"><div class="toplinks"><button data-go="list">← Hunt</button><span>Photo hunt</span></div>
+    <div style="padding:0 24px"><div class="toplinks"><button data-go="list">← Hunt</button><button class="savelink" data-act="save-all" id="save-all">Save all 8</button></div>
     <h1 class="mid">Print your scavenger hunt</h1></div>
     <div id="sheets" class="sheets"></div>
     <div style="padding:0 24px">
@@ -114,6 +119,8 @@
   <section id="screen-printing" class="screen"><div class="col" id="printing-root" style="display:grid;grid-template-rows:auto 1fr;gap:8px"></div></section>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- right after a photo is taken: offer to save it to the camera roll (photos taken in the app aren't saved there by themselves) -->
+  <div id="savebar" class="savebar" role="status" aria-live="polite"><span id="savebar-t"></span><button data-act="save-last">Save to camera roll</button></div>
   <input id="file" type="file" accept="image/*" hidden>
   <script type="module" src="hunt.js"></script>
 </body>

@@ -1,5 +1,5 @@
 import { renderPrint, STICKERS, W, H } from './render.js';
-import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter, phoneShare } from './print.js';
+import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter, phoneShare, canShareFiles } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountConfetti } from './doodles.js';
 
@@ -104,9 +104,33 @@ $('#file').addEventListener('change', async (e) => {
     P.blobs = null;
     renderList();
     const n = found();
-    toast(n === N ? 'All eight found! Print your scavenger hunt.' : `Got it · ${n} of ${N}`);
+    lastTaken = i;
+    saveBar(n === N ? 'All eight found!' : `Got it · ${n} of ${N}`);
   } catch { toast('Couldn’t open that photo. Try another.'); }
 });
+
+// ---------- Save to the camera roll ----------
+// A photo taken from the app isn't kept in the camera roll, so it can be saved through the share menu ("Save Image").
+let lastTaken = -1, sbTimer;
+function saveBar(msg) {
+  clearTimeout(tt); $('#toast').classList.remove('show');
+  $('#savebar-t').textContent = msg;
+  $('#savebar').classList.add('show');
+  clearTimeout(sbTimer); sbTimer = setTimeout(() => $('#savebar').classList.remove('show'), 7000);
+}
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+async function savePhotos(idx) {
+  const files = idx.filter((i) => photos[i]).map((i) => new File([photos[i].blob], `phran-hunt-${i + 1}-${slug(PROMPTS[i][0])}.jpg`, { type: 'image/jpeg' }));
+  if (!files.length) return;
+  if (canShareFiles() && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  // no share menu: download them instead
+  for (const f of files) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+}
 
 // ---------- H3: preview and print all four sheets ----------
 const dateText = () => new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -129,6 +153,8 @@ function renderPrintScreen() {
   const n = found(), ready = n === N;
   $('#print-label').textContent = ready ? (P.blobs ? `Print ${SHEETS} sheets` : 'Getting them ready…') : `Find ${N - n} more to print`;
   $('#print-btn').disabled = !(ready && P.blobs);
+  $('#save-all').textContent = n === N ? 'Save all 8' : `Save ${n} photo${n === 1 ? '' : 's'}`;
+  $('#save-all').disabled = !n;
   if (ready && !P.blobs) prerender();
 }
 function onSheetScroll() {
@@ -184,6 +210,8 @@ document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]'); if (go && !go.disabled) { if (printing) { printing.stop(); printing = null; } return show(go.dataset.go); }
   const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
   if (a.dataset.act === 'print') doPrint();
+  if (a.dataset.act === 'save-last') { $('#savebar').classList.remove('show'); savePhotos([lastTaken]); }
+  if (a.dataset.act === 'save-all') savePhotos(PROMPTS.map((_, i) => i));
   if (a.dataset.act === 'reset') {
     if (!a.dataset.armed) {
       a.dataset.armed = '1'; a.textContent = 'Tap again to clear all 8 photos';
