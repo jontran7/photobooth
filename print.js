@@ -80,11 +80,15 @@ function ensureSheet() {
   style.textContent = `
     #print-sheet { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; }
     @media print {
-      @page { size: 100mm 148mm; margin: 0; }
-      html, body { background: #fff !important; height: auto !important; overflow: visible !important; margin: 0 !important; }
+      @page { margin: 0; }
+      html, body { background: #fff !important; width: 100% !important; height: 100% !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
       body > *:not(#print-sheet) { display: none !important; }
-      #print-sheet { position: static; display: block !important; width: auto; height: auto; overflow: visible; }
-      #print-sheet img { width: 100mm; height: 148mm; object-fit: cover; display: block; break-after: page; page-break-after: always; }
+      /* No page size is set: asking for 100 x 148 mm made iPad browsers lay the print out that small and then
+         put it on a Letter page, which the printer shrank onto the card, so prints came out about half size.
+         Instead each print fills whatever page the printer gives (the 4x6 card when Postcard is chosen):
+         one page tall, as wide as fits, centred. */
+      #print-sheet { position: static; display: block !important; width: 100%; height: 100%; overflow: visible; }
+      #print-sheet img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; break-after: page; page-break-after: always; break-inside: avoid; }
       #print-sheet img:last-child { break-after: auto; page-break-after: auto; }
     }`;
   document.head.append(style);
