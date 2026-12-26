@@ -69,14 +69,15 @@ export const LAYOUTS = {
     ctx.restore();
   } },
 
-  // Two photos with a caption. 63 px (0.21 in) of white at the sides, above, between the photos,
-  // before the caption and below. The photos are 1055 x 712 (PHOTO_RATIO), the shape of the viewfinder.
+  // Two photos with a caption. 63 px (0.21 in) of white at the sides. Down the sheet the white is split
+  // evenly: the same gap (~57.5 px, 0.19 in) above the top photo, between the photos, before the caption
+  // and below the date. The photos are 1055 x 712 (PHOTO_RATIO), the shape of the viewfinder.
   twoup: { need: 2, draw(ctx, p) {
     const m = 63, pw = W - 2 * m, ph = 712;
-    // the top photo sits 12 px (0.04 in) higher
-    p.forEach((img, i) => cover(ctx, img, m, m + i * (ph + m) - (i === 0 ? 12 : 0), pw, ph, 0.45));
     // caption: title cap height ~43.6 px, 24 px gap (8 px on the 100 px/in board), date cap height ~26.3 px
-    const capTop = m + 2 * ph + 2 * m;
+    const capH = 43.6 + 24 + 26.3, g = (H - 2 * ph - capH) / 4;
+    p.forEach((img, i) => cover(ctx, img, m, g + i * (ph + g), pw, ph, 0.45));
+    const capTop = g + 2 * ph + 2 * g;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = INK; ctx.font = `400 60px ${SANS}`;
     ctx.fillText('A Phran Clan Christmas', W / 2, capTop + 43.6);
@@ -90,8 +91,8 @@ export const LAYOUTS = {
 // as on the design canvas (Print border B). Positions are in print px: [doodle, left, top, size, degrees].
 export const BORDERS = { stickers: 'Holiday stickers', none: 'Plain' };
 const STICKERS = {
-  twoup: [['christmas-tree', 17, 11, 190, -14], ['gift', 968, 643, 180, 12], ['wreath', 19, 756, 160, 10],
-          ['ornament', 988, 1418, 170, -10], ['hot-cocoa', 40, 1581, 150, -8]],
+  twoup: [['christmas-tree', 17, 17.5, 190, -14], ['gift', 968, 649.5, 180, 12], ['wreath', 19, 745, 160, 10],
+          ['ornament', 988, 1407, 170, -10], ['hot-cocoa', 40, 1565, 150, -8]],
   strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 781, 118, 12],
           ['gingerbread-man', ox + 452, 1597, 104, -8]]),
 };
