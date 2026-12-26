@@ -1,5 +1,5 @@
 import { renderPrint, LAYOUTS, PHOTO_RATIO, BORDERS, FILTERS } from './render.js';
-import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter, phoneShare } from './print.js';
+import { printBlobs, preparePrint, printPrepared, boothPrinter, sendToBoothPrinter, phoneShare, canShareFiles } from './print.js';
 import { mountPrinting } from './printing.js';
 import { mountDoodles, mountConfetti } from './doodles.js';
 
@@ -576,6 +576,21 @@ async function phoneDelete() {
   toast(`Deleted ${keys.length} photo${keys.length > 1 ? 's' : ''}` + (kept ? ' · photo hunt photos stay in the hunt' : ''));
   openGallery();
 }
+// Saves to the photo library through the share menu ("Save Images"); downloads them where there's no share menu.
+// Has to run straight from the tap.
+async function galSave() {
+  const list = G.picks.length ? G.picks.map((i) => G.items[i]) : G.items;
+  if (!list.length) return;
+  const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const files = list.map((it, j) => new File([it.blob], `phran-clan-${stamp}-${String(j + 1).padStart(3, '0')}.jpg`, { type: 'image/jpeg' }));
+  if (canShareFiles() && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  for (const f of files) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+}
 async function clearGallery() {
   try { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); tx.objectStore('shots').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {}
 }
@@ -654,6 +669,10 @@ function renderGallery() {
   rb.textContent = k ? 'Delete' : 'Reset';
   rb.classList.toggle('del', k > 0);
   if (isPhone()) rb.classList.toggle('hidden', !G.picks.some((i) => !G.items[i].hunt));
+  // Save: the chosen photos, or every photo when none are chosen (to the photo library, through the share menu)
+  const sv = $('#gal-save');
+  sv.textContent = k ? `Save ${k}` : 'Save all';
+  sv.classList.toggle('hidden', !G.items.length);
 }
 function galPick(i) {
   const at = G.picks.indexOf(i);
@@ -848,6 +867,7 @@ document.addEventListener('click', (e) => {
     'gal-go': galGo,
     'gal-reset': () => (isPhone() ? phoneDelete() : openPasscode()),
     'gal-add': () => pickFiles(true),
+    'gal-save': galSave,
     'crop-next': cropNext,
     'crop-cancel': cropCancel,
     'pc-cancel': closePasscode,

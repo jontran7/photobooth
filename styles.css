@@ -377,6 +377,7 @@ body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px
 .confetti { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .confetti .cf { position: absolute; }
 .galreset.del { color: #9b1c1c; }
+.galsave { min-height: 44px; font: 13px var(--mono); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .camacts { display: flex; gap: 28px; }
 #screen-warm:not(.ready) [data-act="cam-reset"] { display: none; } /* only once the camera is showing */
 /* Choose a border: the two versions of the real print side by side */
