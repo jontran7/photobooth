@@ -17,6 +17,7 @@ const N = PROMPTS.length;
 // a doodle for each prompt, shown in its empty photo box until the photo is added
 const DOODLE = ['wreath', 'festive-camera', 'hot-cocoa', 'christmas-tree', 'gingerbread-man', 'snowman', 'stocking', 'gift'];
 const MAX_EDGE = 1800;
+const SAVE_ICON = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
 const CAM = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
 
 const $ = (s) => document.querySelector(s);
@@ -84,10 +85,11 @@ function renderList() {
   $('#to-print-label').textContent = n === N ? 'Review your hunt' : `Find ${N - n} more`;
   $('#hl').innerHTML = PROMPTS.map(([t], i) => {
     const p = photos[i];
-    return `<button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
+    // a found photo gets a Save button on the right (to the camera roll, through the share menu)
+    return `<div class="hitem"><button class="hrow ${p ? 'found' : ''}" data-take="${i}" style="--i:${i}">
       <span class="thumb" style="${p ? `background-image:url('${p.url}')` : ''}"><img class="hd" src="doodles/${DOODLE[i]}.svg" alt=""></span>
       <span class="tx"><b>${esc(t)}</b><span>${p ? 'found - tap to redo' : 'add a photo'}</span></span>
-    </button>`;
+    </button>${p ? `<button class="hsave" data-act="save-one" data-i="${i}" aria-label="Save ${esc(t)} to camera roll">${SAVE_ICON}Save</button>` : ''}</div>`;
   }).join('');
 }
 
@@ -210,6 +212,7 @@ document.addEventListener('click', async (e) => {
   const go = e.target.closest('[data-go]'); if (go && !go.disabled) { if (printing) { printing.stop(); printing = null; } return show(go.dataset.go); }
   const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
   if (a.dataset.act === 'print') doPrint();
+  if (a.dataset.act === 'save-one') savePhotos([Number(a.dataset.i)]);
   if (a.dataset.act === 'save-last') { $('#savebar').classList.remove('show'); savePhotos([lastTaken]); }
   if (a.dataset.act === 'save-all') savePhotos(PROMPTS.map((_, i) => i));
   if (a.dataset.act === 'reset') {

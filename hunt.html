@@ -38,7 +38,10 @@
     .hrow.found .thumb { border: 0; animation: pop .35s ease-out both; }
     .hrow.found .thumb svg { display: none; }
     .thumb .hd { width: 78%; height: 78%; object-fit: contain; transform: rotate(-6deg); }
-    .hrow:nth-child(even) .thumb .hd { transform: rotate(7deg); }
+    .hitem:nth-child(even) .thumb .hd { transform: rotate(7deg); }
+    .hitem { position: relative; }
+    .hitem:has(.hsave) .hrow { padding-right: 76px; }
+    .hsave { position: absolute; right: 0; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 2px 0 10px; display: flex; align-items: center; gap: 5px; font: 12px var(--mono); color: var(--accent); }
     .hrow.found .thumb .hd { display: none; }
     @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
     .hrow .tx { display: flex; flex-direction: column; gap: 2px; }
