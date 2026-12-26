@@ -58,8 +58,13 @@ function db() {
   });
   return dbp;
 }
+// resolves to the new photo's key once it is stored (null if it couldn't be)
 async function saveShot(blob) {
-  try { const d = await db(); d.transaction('shots', 'readwrite').objectStore('shots').put(blob, Date.now() + Math.random()); } catch {}
+  try {
+    const d = await db(), key = Date.now() + Math.random();
+    await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); tx.objectStore('shots').put(blob, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    return key;
+  } catch { return null; }
 }
 async function recentShots(n = 12) {
   return (await recentEntries(n)).map((e) => e.blob);
@@ -559,6 +564,14 @@ function closePasscode() { $('#pc-input').blur(); $('#passcode').classList.add('
 async function deleteShots(keys) {
   try { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); const st = tx.objectStore('shots'); keys.forEach((k) => st.delete(k)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {}
 }
+async function phoneDelete() {
+  const keys = G.picks.filter((i) => !G.items[i].hunt).map((i) => G.items[i].key);
+  if (!keys.length) return;
+  const kept = G.picks.length - keys.length;
+  await deleteShots(keys);
+  toast(`Deleted ${keys.length} photo${keys.length > 1 ? 's' : ''}` + (kept ? ' · photo hunt photos stay in the hunt' : ''));
+  openGallery();
+}
 async function clearGallery() {
   try { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('shots', 'readwrite'); tx.objectStore('shots').clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {}
 }
@@ -585,18 +598,34 @@ $('#pc-form').addEventListener('submit', async (e) => {
   }
 });
 
-async function openGallery() {
+const isPhone = () => document.body.classList.contains('phone');
+// pick: keys of photos to start out chosen (the ones just added from the camera roll)
+async function openGallery(pick = []) {
   G.items.forEach((it) => URL.revokeObjectURL(it.url));
+  const phone = isPhone();
+  // on a phone the booth store holds the photos added from its camera roll; the hunt photos come after them
   const entries = await recentEntries(200);
-  G.items = entries.map((e) => ({ key: e.key, blob: e.blob, url: URL.createObjectURL(e.blob) }));
-  G.picks = [];
-  $('#gal-count').textContent = G.items.length ? `${G.items.length} photo${G.items.length === 1 ? '' : 's'}` : '';
-  $('#gal-empty').classList.toggle('hidden', G.items.length > 0);
-  $('.galreset').classList.toggle('hidden', !G.items.length);
-  $('#gal').innerHTML = G.items.map((it, i) => `<div class="shot drop" style="animation-delay:${Math.min(i, 9) * 0.05}s">
+  const hunt = phone ? await huntShots() : [];
+  G.items = [...entries.map((e) => ({ key: e.key, blob: e.blob, hunt: false })), ...hunt.map((b) => ({ blob: b, hunt: true }))]
+    .map((it) => ({ ...it, url: URL.createObjectURL(it.blob) }));
+  G.picks = pick.map((k) => G.items.findIndex((it) => !it.hunt && it.key === k)).filter((i) => i >= 0).slice(0, 4);
+  const n = G.items.length;
+  $('#gal-count').textContent = n ? `${n} photo${n === 1 ? '' : 's'}` : '';
+  $('#gal-num').textContent = phone ? '01' : '02';
+  $('#gal-h').textContent = phone ? 'Print my photos' : 'Gallery';
+  $('#gal-sub').textContent = phone ? 'Add photos from your camera roll, then tap up to 4 to print' : 'Tap up to 4 photos to print them again';
+  $('#gal-empty').classList.toggle('hidden', phone || n > 0);
+  $('.galreset').classList.toggle('hidden', !n);
+  const tile = (it, i) => `<div class="shot drop" style="animation-delay:${Math.min(i, 9) * 0.05}s">
       <div class="pic" style="background-image:url('${it.url}')"></div>
-      <button data-gpick="${i}" aria-pressed="false" aria-label="Choose photo ${i + 1}"><span class="badge"></span></button>
-    </div>`).join('');
+      <button data-gpick="${i}" aria-pressed="false" aria-label="Choose ${it.hunt ? 'photo hunt ' : ''}photo ${i + 1}"><span class="badge"></span></button>
+    </div>`;
+  const own = G.items.filter((it) => !it.hunt).length;
+  $('#gal').innerHTML = !phone ? G.items.map(tile).join('')
+    : '<p class="galsec">Your photos</p>'
+      + '<div class="addw drop"><button class="galadd" data-act="gal-add"><span class="plus">+</span>Add photos<small>from your camera roll</small></button></div>'
+      + G.items.slice(0, own).map(tile).join('')
+      + (own < n ? '<p class="galsec">From your photo hunt</p>' + G.items.slice(own).map((it, j) => tile(it, own + j)).join('') : '');
   renderGallery();
   show('gallery');
   $('#screen-gallery').scrollTop = 0;
@@ -613,10 +642,12 @@ function renderGallery() {
   $('#gal-title').textContent = k ? `${k} photo${k > 1 ? 's' : ''} chosen` : 'Choose photos';
   $('#gal-hint').textContent = `${k} of 4 · then choose how to print`;
   $('#gal-go').disabled = !k;
-  // the button next to the count: Delete when photos are chosen, Reset when none are
+  // the button next to the count: Delete when photos are chosen, Reset when none are. On a phone there is no
+  // Reset, and Delete (no passcode: it's the guest's own phone) only removes added photos; hunt photos stay in the hunt.
   const rb = $('.galreset');
   rb.textContent = k ? 'Delete' : 'Reset';
   rb.classList.toggle('del', k > 0);
+  if (isPhone()) rb.classList.toggle('hidden', !G.picks.some((i) => !G.items[i].hunt));
 }
 function galPick(i) {
   const at = G.picks.indexOf(i);
@@ -656,6 +687,12 @@ $('#file').addEventListener('change', async (e) => {
   const photos = [];
   for (const f of files) { try { photos.push(await fileToPhoto(f)); } catch {} }
   if (!photos.length) { toast('Couldn’t open those photos. Try JPEG or PNG.'); return; }
+  if (isPhone()) {
+    const keys = [];
+    for (const p of photos) { const k = await saveShot(p.blob); if (k != null) keys.push(k); URL.revokeObjectURL(p.url); }
+    const chosen = G.picks.filter((i) => !G.items[i].hunt).map((i) => G.items[i].key);
+    return openGallery([...keys, ...chosen]);
+  }
   openSelect(photos, 'upload');
 });
 function pickFiles() { const f = $('#file'); f.value = ''; f.click(); }
@@ -690,9 +727,10 @@ document.addEventListener('click', (e) => {
     choose: () => { stopCamera(); openSelect(booth.shots.slice(), 'booth'); },
     'select-back': goHome,
     redo: () => { if (S.source === 'booth') openWarm(); else if (S.source === 'gallery') openGallery(); else pickFiles(); },
-    gallery: () => (document.body.classList.contains('phone') ? (location.href = 'hunt.html') : openGallery()),
+    gallery: () => openGallery(),
     'gal-go': galGo,
-    'gal-reset': openPasscode,
+    'gal-reset': () => (isPhone() ? phoneDelete() : openPasscode()),
+    'gal-add': pickFiles,
     'pc-cancel': closePasscode,
     print: () => doPrint(),
   })[a.dataset.act]?.();

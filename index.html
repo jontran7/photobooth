@@ -49,21 +49,22 @@
       </nav>
       <!-- Phones (narrow screens, or this page opened with #print): print from the camera roll, or the hunt -->
       <nav class="rows phone-only">
-        <button class="row" data-act="upload"><span class="n">01</span><span class="t">Print my photos</span><span class="arrow">→</span></button>
+        <button class="row" data-act="gallery"><span class="n">01</span><span class="t">Print my photos</span><span class="arrow">→</span></button>
         <a class="row" href="hunt.html"><span class="n">02</span><span class="t">Photo scavenger hunt</span><span class="arrow">→</span></a>
       </nav>
       <div class="status"><span class="dot"></span><span>SELPHY CP1500 · AirPrint</span><span class="sep"></span><span id="shots-count">ready</span></div>
     </div>
   </section>
 
-  <!-- Gallery (photos taken on this iPad) -->
+  <!-- Gallery: on the iPad, photos taken in the booth; on a phone ("Print my photos"), photos added from
+       that phone's camera roll and its photo hunt photos -->
   <section id="screen-gallery" class="screen">
     <div class="toplinks">
       <button data-act="home">← Back</button>
       <span class="galtop"><span id="gal-count"></span><button class="galreset" data-act="gal-reset">Reset</button></span>
     </div>
-    <div class="h" style="margin-top:16px"><span class="mono">02</span><h1>Gallery</h1></div>
-    <p class="mono" style="margin:10px 0 0">Tap up to 4 photos to print them again</p>
+    <div class="h" style="margin-top:16px"><span class="mono" id="gal-num">02</span><h1 id="gal-h">Gallery</h1></div>
+    <p class="mono" id="gal-sub" style="margin:10px 0 0">Tap up to 4 photos to print them again</p>
     <div id="gal" class="gal choosing"></div>
     <!-- clearing the gallery needs the passcode (only the host knows it) -->
     <div id="passcode" class="passcode hidden" role="dialog" aria-modal="true" aria-labelledby="pc-title">
