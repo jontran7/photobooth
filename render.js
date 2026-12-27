@@ -45,20 +45,17 @@ export const LAYOUTS = {
     p.forEach((img, i) => cover(ctx, img, m + (i % 2) * (cw + g), top + Math.floor(i / 2) * (ch + g), cw, ch, 0.5));
   } },
 
-  // Four photos down a 2 x 6 strip, printed twice side by side, to cut apart. Like the two-photo
-  // print: 63 px (0.21 in) above the photos and ~54 px (0.18 in) under the caption. The photos are
-  // PHOTO_RATIO and evenly spaced, with the same gap between them and before the caption (~0.21 in).
+  // Four photos down a 2 x 6 strip, printed twice side by side, to cut apart: 63 px (0.21 in) above the
+  // photos and ~54 px (0.18 in) under the date, the only caption (the day it's printed). The photos are
+  // PHOTO_RATIO and evenly spaced, with the same gap between them and before the date (~0.25 in).
   strip: { need: 4, draw(ctx, p) {
     const half = W / 2, sx = 52, pw = half - 2 * sx, ph = pw / PHOTO_RATIO, top = 63;
-    const dateBase = H - 54, titleBase = dateBase - 15.3 - 26; // date cap height ~15.3 px, 26 px gap
-    const capTop = titleBase - 26.2;                           // title cap height ~26.2 px
+    const dateBase = H - 54, capTop = dateBase - 15.3; // date cap height ~15.3 px
     const g = (capTop - top - 4 * ph) / 4;
     for (const ox of [0, half]) {
       // the top photo sits 12 px (0.04 in) higher than the even spacing
       p.forEach((img, i) => cover(ctx, img, ox + sx, top + i * (ph + g) - (i === 0 ? 12 : 0), pw, ph, 0.45));
-      ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.font = `300 36px ${SANS}`;
-      ctx.fillText('A Phran Clan Christmas', ox + sx, titleBase);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = MUTED; ctx.font = `400 21px ${MONO}`;
       ctx.fillText(dateText(), ox + sx, dateBase);
     }
@@ -69,20 +66,18 @@ export const LAYOUTS = {
     ctx.restore();
   } },
 
-  // Two photos with a caption. 63 px (0.21 in) of white at the sides. Down the sheet the white is split
-  // evenly: the same gap (~57.5 px, 0.19 in) above the top photo, between the photos, before the caption
-  // and below the date. The photos are 1055 x 712 (PHOTO_RATIO), the shape of the viewfinder.
+  // Two photos with the date (the day it's printed) under them. 63 px (0.21 in) of white at the sides.
+  // Down the sheet the white is split evenly: the same gap (~74.4 px, 0.25 in) above the top photo,
+  // between the photos, before the date and below it. The photos are 1055 x 712 (PHOTO_RATIO), the shape
+  // of the viewfinder.
   twoup: { need: 2, draw(ctx, p) {
     const m = 63, pw = W - 2 * m, ph = 712;
-    // caption: title cap height ~43.6 px, 24 px gap (8 px on the 100 px/in board), date cap height ~26.3 px
-    const capH = 43.6 + 24 + 26.3, g = (H - 2 * ph - capH) / 4;
+    const capH = 26.3, g = (H - 2 * ph - capH) / 4; // date cap height ~26.3 px
     p.forEach((img, i) => cover(ctx, img, m, g + i * (ph + g), pw, ph, 0.45));
     const capTop = g + 2 * ph + 2 * g;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = INK; ctx.font = `400 60px ${SANS}`;
-    ctx.fillText('A Phran Clan Christmas', W / 2, capTop + 43.6);
     ctx.fillStyle = MUTED; ctx.font = `400 36px ${MONO}`;
-    ctx.fillText(dateText(), W / 2, capTop + 43.6 + 24 + 26.3);
+    ctx.fillText(dateText(), W / 2, capTop + capH);
   } },
 };
 
@@ -91,10 +86,10 @@ export const LAYOUTS = {
 // as on the design canvas (Print border B). Positions are in print px: [doodle, left, top, size, degrees].
 export const BORDERS = { stickers: 'Holiday stickers', none: 'Plain' };
 export const STICKERS = {
-  twoup: [['christmas-tree', 17, 17.5, 190, -14], ['gift', 968, 649.5, 180, 12], ['wreath', 19, 745, 160, 10],
-          ['ornament', 988, 1407, 170, -10], ['hot-cocoa', 40, 1565, 150, -8]],
-  strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 781, 118, 12],
-          ['gingerbread-man', ox + 452, 1597, 104, -8]]),
+  twoup: [['christmas-tree', 17, 34.4, 190, -14], ['gift', 968, 666.4, 180, 12], ['wreath', 19, 778.8, 160, 10],
+          ['ornament', 988, 1440.8, 170, -10], ['hot-cocoa', 40, 1590, 132, -8]],
+  strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 794, 118, 12],
+          ['gingerbread-man', ox + 452, 1628, 96, -8]]),
 };
 const doodleCache = new Map();
 function doodle(name) {

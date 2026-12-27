@@ -148,7 +148,7 @@ const STICKER_HTML = STICKERS.twoup.map(([name, x, y, size, deg]) =>
 function renderPrintScreen() {
   const date = esc(dateText());
   $('#sheets').innerHTML = Array.from({ length: SHEETS }, (_, s) =>
-    `<div class="pv" aria-label="Sheet ${s + 1} of ${SHEETS}">${cellHTML(2 * s, 0)}${cellHTML(2 * s + 1, 1)}<div class="pcap"><b>A Phran Clan Christmas</b><i>${date}</i></div>${STICKER_HTML}</div>`).join('');
+    `<div class="pv" aria-label="Sheet ${s + 1} of ${SHEETS}">${cellHTML(2 * s, 0)}${cellHTML(2 * s + 1, 1)}<div class="pcap"><i>${date}</i></div>${STICKER_HTML}</div>`).join('');
   $('#dots').innerHTML = Array.from({ length: SHEETS }, (_, s) => `<i data-dot="${s}"></i>`).join('');
   $('#sheets').scrollLeft = 0;
   onSheetScroll();
