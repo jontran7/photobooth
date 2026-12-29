@@ -37,9 +37,6 @@ function dateText() {
   return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-// the even gap down the two-photo print, for each caption
-const twoupGap = (caption) => (H - 2 * 712 - (caption === 'tag' ? 43.6 + 24 + 26.3 : 26.3)) / 4;
-
 export const LAYOUTS = {
   // One photo, as big as the paper allows, with a thin white border.
   single: { need: 1, draw(ctx, [a]) { sideways(ctx); cover(ctx, a, 50, 50, H - 100, W - 100, 0.45); } },
@@ -52,22 +49,25 @@ export const LAYOUTS = {
   } },
 
   // Four photos down a 2 x 6 strip, printed twice side by side, to cut apart: 63 px (0.21 in) above the
-  // photos and ~54 px (0.18 in) under the caption. The caption is the date (the day it's printed), or the
-  // holiday tag: "A Phran Clan Christmas" over "December 2026". The photos are PHOTO_RATIO and evenly
-  // spaced, with the same gap between them and before the caption (~0.25 in with the date, ~0.21 in with the tag).
+  // photos and ~54 px (0.18 in) under the caption box. The box is the same for every caption, so the photos
+  // never move: the holiday tag fills it ("A Phran Clan Christmas" over "December 2026"), the date (the day
+  // it's printed) sits in its middle. The photos are PHOTO_RATIO and evenly spaced, with the same gap
+  // between them and before the caption box (~0.21 in).
   strip: { need: 4, draw(ctx, p, { caption = 'date' } = {}) {
     const half = W / 2, sx = 52, pw = half - 2 * sx, ph = pw / PHOTO_RATIO, top = 63;
     const tag = caption === 'tag';
-    const dateBase = H - 54, titleBase = dateBase - 15.3 - 26;           // date cap height ~15.3 px, 26 px gap
-    const capTop = tag ? titleBase - 26.2 : dateBase - 15.3;             // title cap height ~26.2 px
+    const boxBottom = H - 54, titleBase = boxBottom - 15.3 - 26;         // line 2 cap height ~15.3 px, 26 px gap
+    const capTop = titleBase - 26.2;                                     // title cap height ~26.2 px
     const g = (capTop - top - 4 * ph) / 4;
     for (const ox of [0, half]) {
       // the top photo sits 12 px (0.04 in) higher than the even spacing
       p.forEach((img, i) => cover(ctx, img, ox + sx, top + i * (ph + g) - (i === 0 ? 12 : 0), pw, ph, 0.45));
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      if (tag) { ctx.fillStyle = INK; ctx.font = `300 36px ${SANS}`; ctx.fillText(TAG, ox + sx, titleBase); }
       ctx.fillStyle = MUTED; ctx.font = `400 21px ${MONO}`;
-      ctx.fillText(tag ? TAG_SUB : dateText(), ox + sx, dateBase);
+      if (tag) {
+        ctx.fillText(TAG_SUB, ox + sx, boxBottom);
+        ctx.fillStyle = INK; ctx.font = `300 36px ${SANS}`; ctx.fillText(TAG, ox + sx, titleBase);
+      } else ctx.fillText(dateText(), ox + sx, (capTop + boxBottom) / 2 + 15.3 / 2); // centred in the box
     }
     // light grey dotted line down the middle: cut here to get two strips
     ctx.save();
@@ -76,15 +76,15 @@ export const LAYOUTS = {
     ctx.restore();
   } },
 
-  // Two photos with a caption under them: the date (the day it's printed), or the holiday tag,
-  // "A Phran Clan Christmas" over "December 2026". 63 px (0.21 in) of white at the sides. Down the sheet
-  // the white is split evenly: the same gap above the top photo, between the photos, before the caption
-  // and below it (~74.4 px, 0.25 in with the date; ~57.5 px, 0.19 in with the tag). The photos are
-  // 1055 x 712 (PHOTO_RATIO), the shape of the viewfinder.
+  // Two photos with a caption box under them. 63 px (0.21 in) of white at the sides. Down the sheet the
+  // white is split evenly: the same gap (~57.5 px, 0.19 in) above the top photo, between the photos,
+  // before the caption box and below it. The box is the same for every caption, so the photos never move:
+  // the holiday tag fills it ("A Phran Clan Christmas" over "December 2026"), the date (the day it's
+  // printed) sits in its middle. The photos are 1055 x 712 (PHOTO_RATIO), the shape of the viewfinder.
   twoup: { need: 2, draw(ctx, p, { caption = 'date' } = {}) {
     const m = 63, pw = W - 2 * m, ph = 712;
-    // caption height: date cap ~26.3 px; tag: title cap ~43.6 px, 24 px gap, then the line under it (~26.3 px)
-    const capH = caption === 'tag' ? 43.6 + 24 + 26.3 : 26.3, g = twoupGap(caption);
+    // caption box: title cap ~43.6 px, 24 px gap, then the line under it (~26.3 px)
+    const capH = 43.6 + 24 + 26.3, g = (H - 2 * ph - capH) / 4;
     p.forEach((img, i) => cover(ctx, img, m, g + i * (ph + g), pw, ph, 0.45));
     const capTop = g + 2 * ph + 2 * g;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -95,7 +95,7 @@ export const LAYOUTS = {
       ctx.fillText(TAG_SUB, W / 2, capTop + capH);
     } else {
       ctx.fillStyle = MUTED; ctx.font = `400 36px ${MONO}`;
-      ctx.fillText(dateText(), W / 2, capTop + capH);
+      ctx.fillText(dateText(), W / 2, capTop + capH / 2 + 26.3 / 2); // centred in the box
     }
   } },
 };
@@ -105,13 +105,6 @@ export const LAYOUTS = {
 // as on the design canvas (Print border B). Positions are in print px: [doodle, left, top, size, degrees].
 export const BORDERS = { stickers: 'Holiday stickers', none: 'Plain' };
 export const STICKERS = {
-  twoup: [['christmas-tree', 17, 34.4, 190, -14], ['gift', 968, 666.4, 180, 12], ['wreath', 19, 778.8, 160, 10],
-          ['ornament', 988, 1440.8, 170, -10], ['hot-cocoa', 40, 1590, 132, -8]],
-  strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 794, 118, 12],
-          ['gingerbread-man', ox + 452, 1628, 96, -8]]),
-};
-// with the holiday tag the photos sit a little higher (the tag takes two lines), and the stickers with them
-export const STICKERS_TAG = {
   twoup: [['christmas-tree', 17, 17.5, 190, -14], ['gift', 968, 649.5, 180, 12], ['wreath', 19, 745, 160, 10],
           ['ornament', 988, 1407, 170, -10], ['hot-cocoa', 40, 1565, 150, -8]],
   strip: [0, W / 2].flatMap((ox) => [['snowman', ox + 22, 25, 128, -12], ['stocking', ox + 460, 781, 118, 12],
@@ -165,7 +158,7 @@ export async function renderPrint(layout, photos, { border = 'none', filter = 'c
   if (caption === 'tag') { try { await document.fonts.load(`400 60px ${SANS}`, TAG); await document.fonts.load(`300 36px ${SANS}`, TAG); } catch {} }
   LAYOUTS[layout].draw(ctx, photos, { caption });
   if (filter === 'gray') grayscale(ctx);
-  const st = (caption === 'tag' ? STICKERS_TAG : STICKERS)[layout];
+  const st = STICKERS[layout];
   if (border === 'stickers' && st) {
     for (const [name, x, y, size, deg] of st) await drawSticker(ctx, name, x, y, size, deg);
   }
