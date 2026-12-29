@@ -384,16 +384,28 @@ body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px
 #screen-border { padding: calc(40px + var(--safe-t)) clamp(20px, 7.7vw, 64px) calc(32px + var(--safe-b)); overflow-y: auto; }
 .fxsec { margin-top: 24px; }
 .fxlab { display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
-.borders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 4vw, 36px); }
-.bopt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 0; }
-.bopt .bprev { width: 100%; aspect-ratio: 1181 / 1748; max-height: 46dvh; background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 14px 34px rgba(20,20,30,0.12); margin-bottom: 14px; display: grid; place-items: center; overflow: hidden; position: relative; transition: box-shadow .2s; }
-.bopt .bprev img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .4s; }
-.bopt .bprev.ready img { opacity: 1; }
-.bopt .bprev:not(.ready)::after { content: 'Drawing…'; font: 12px var(--mono); color: var(--faint); }
-.bopt[aria-pressed="true"] .bprev { box-shadow: 0 0 0 3px var(--accent), 0 14px 34px rgba(20,20,30,0.12); }
-.bopt .nm { font-size: 19px; line-height: 1.2; }
-.bopt[aria-pressed="true"] .nm::after { content: ' ✓'; color: var(--accent); }
-.bopt .ds { font: 12px var(--mono); color: var(--muted); }
+/* the print preview: as tall as the screen allows, the choices below it */
+.fxprev { display: flex; justify-content: center; margin-top: 22px; }
+.fxprev .bprev { height: clamp(230px, min(44dvh, 100dvh - 620px), 560px); aspect-ratio: 1181 / 1748; background: #fff; box-shadow: 0 0 0 1px var(--rule), 0 14px 34px rgba(20,20,30,0.14); display: grid; place-items: center; overflow: hidden; position: relative; }
+.fxprev .bprev img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
+.fxprev .bprev.ready img { opacity: 1; }
+.fxprev .bprev:not(.ready)::after { content: 'Drawing…'; font: 12px var(--mono); color: var(--faint); }
+#screen-border .fxsec { margin-top: 20px; }
+#screen-border .filters { flex-wrap: wrap; }
+.fopt .sw.bord { background: #fff; box-shadow: inset 0 0 0 1px var(--rule); display: grid; place-items: center; }
+.fopt .sw.bord img { width: 26px; height: 26px; transform: rotate(-10deg); }
+/* phones: two choices side by side on each row */
+@media (max-width: 600px) {
+  .fxprev { margin-top: 16px; }
+  #screen-border .fxsec { margin-top: 14px; }
+  #screen-border .fxlab { margin-bottom: 8px; }
+  #screen-border .filters { flex-wrap: nowrap; gap: 8px; }
+  #screen-border .fopt { flex: 1 1 0; min-width: 0; gap: 8px; min-height: 48px; padding: 6px 10px 6px 6px; }
+  #screen-border .fopt .nm { font-size: 15px; white-space: nowrap; }
+  #screen-border .fopt .sw { width: 28px; height: 28px; flex: none; }
+  #screen-border .fopt .sw.bord img { width: 22px; height: 22px; }
+  #screen-border .fopt[aria-pressed="true"] .nm::after { content: none; } /* the outline shows the choice */
+}
 /* Filter: two chips with a little swatch */
 .filters { display: flex; gap: 12px; }
 .fopt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 18px 8px 10px; border: 1px solid var(--rule); background: #fbfaf7; }

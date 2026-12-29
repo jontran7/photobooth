@@ -456,7 +456,7 @@ async function openBorder() {
   const seq = ++renderSeq;
   S.blobs = null; S.fxBlobs = {};
   $('#border-print').disabled = true;
-  document.querySelectorAll('.bprev').forEach((el) => el.classList.remove('ready'));
+  $('#fx-prev').classList.remove('ready'); $('#fx-img').dataset.key = '';
   renderBorder();
   show('border');
   $('#screen-border').scrollTop = 0;
@@ -469,33 +469,31 @@ async function openBorder() {
     const blobs = [await renderPrint(S.mode, picked, { border: b, filter: f, caption: c })];
     if (seq !== renderSeq) return;
     S.fxBlobs[fxKey(b, f, c)] = blobs;
-    if (f === S.filter && c === S.caption) showPreview(b);
     if (b === S.border && f === S.filter && c === S.caption) useEffects();
   }
 }
-// the border previews show the print with the chosen filter
-function showPreview(b) {
-  const blobs = S.fxBlobs && S.fxBlobs[fxKey(b, S.filter)];
-  const img = $(`.bopt[data-border="${b}"] img`), box = img.closest('.bprev');
+// the preview shows the print with the chosen border, filter and caption
+function showPreview() {
+  const key = fxKey(S.border, S.filter), blobs = S.fxBlobs && S.fxBlobs[key];
+  const img = $('#fx-img'), box = $('#fx-prev');
   if (!blobs) { box.classList.remove('ready'); return; }
-  if (img.dataset.key === fxKey(b, S.filter)) return;
+  if (img.dataset.key === key) return;
   if (img.src) URL.revokeObjectURL(img.src);
-  img.src = URL.createObjectURL(blobs[0]); img.dataset.key = fxKey(b, S.filter);
+  img.src = URL.createObjectURL(blobs[0]); img.dataset.key = key;
   box.classList.add('ready');
 }
 function renderBorder() {
-  document.querySelectorAll('.bopt').forEach((el) => el.setAttribute('aria-pressed', el.dataset.border === S.border));
+  document.querySelectorAll('[data-border]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.border === S.border));
   document.querySelectorAll('[data-filter]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.filter === S.filter));
   document.querySelectorAll('[data-caption]').forEach((el) => el.setAttribute('aria-pressed', el.dataset.caption === S.caption));
   const d = new Date();
   $('#cap-date-sw').textContent = d.toLocaleDateString('en-US', { month: 'short' }) + '\n' + d.getDate();
-  $('.borders').classList.toggle('gray', S.filter === 'gray');
   $('#border-title').textContent = BORDERS[S.border] + ' · ' + FILTERS[S.filter] + ' · ' + CAPTIONS[S.caption];
   $('#border-hint').textContent = '1 print · ' + MODES[S.mode].name.toLowerCase();
 }
 function useEffects() {
   renderBorder();
-  Object.keys(BORDERS).forEach(showPreview);
+  showPreview();
   const blobs = S.fxBlobs && S.fxBlobs[fxKey(S.border, S.filter)];
   S.blobs = blobs || null;
   $('#border-print').disabled = !blobs;
