@@ -402,3 +402,6 @@ body:not(.phone) #screen-home.doodled .reel { flex: 0 1 clamp(240px, 33vh, 420px
 .fopt[aria-pressed="true"] .nm::after { content: ' ✓'; color: var(--accent); }
 .fopt .sw { width: 34px; height: 34px; background: linear-gradient(135deg, #e2552b 0 25%, #f2c14e 25% 50%, #3fa36b 50% 75%, #2f6fd8 75%); }
 .fopt .sw.gray { filter: grayscale(1); }
+.fopt .sw.cap { background: #fff; box-shadow: inset 0 0 0 1px var(--rule); display: grid; place-items: center; color: var(--ink); }
+.fopt .sw.cap.date { font: 10px/1.05 var(--mono); color: var(--muted); text-align: center; white-space: pre; }
+.fopt .sw.cap.tag { font: 300 17px var(--sans, inherit); }

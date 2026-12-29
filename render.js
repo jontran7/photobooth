@@ -30,6 +30,9 @@ function sheet() {
 // Turns the portrait sheet into a landscape drawing surface (1748 wide, 1181 tall).
 function sideways(ctx) { ctx.translate(W, 0); ctx.rotate(Math.PI / 2); }
 
+// Caption under the photos: the day it's printed, or the holiday tag
+export const CAPTIONS = { date: 'Date', tag: 'Holiday tag' };
+export const TAG = 'A Phran Clan Christmas 2026';
 function dateText() {
   return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
@@ -48,7 +51,7 @@ export const LAYOUTS = {
   // Four photos down a 2 x 6 strip, printed twice side by side, to cut apart: 63 px (0.21 in) above the
   // photos and ~54 px (0.18 in) under the date, the only caption (the day it's printed). The photos are
   // PHOTO_RATIO and evenly spaced, with the same gap between them and before the date (~0.25 in).
-  strip: { need: 4, draw(ctx, p) {
+  strip: { need: 4, draw(ctx, p, { caption = 'date', border = 'none' } = {}) {
     const half = W / 2, sx = 52, pw = half - 2 * sx, ph = pw / PHOTO_RATIO, top = 63;
     const dateBase = H - 54, capTop = dateBase - 15.3; // date cap height ~15.3 px
     const g = (capTop - top - 4 * ph) / 4;
@@ -56,8 +59,18 @@ export const LAYOUTS = {
       // the top photo sits 12 px (0.04 in) higher than the even spacing
       p.forEach((img, i) => cover(ctx, img, ox + sx, top + i * (ph + g) - (i === 0 ? 12 : 0), pw, ph, 0.45));
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = MUTED; ctx.font = `400 21px ${MONO}`;
-      ctx.fillText(dateText(), ox + sx, dateBase);
+      if (caption === 'tag') {
+        // the tag sits centred on the date's line, as big as fits (36 px, smaller if it would run into the
+        // gingerbread sticker at the bottom right)
+        const maxW = border === 'stickers' ? 452 - sx - 14 : pw;
+        let size = 36;
+        do { ctx.font = `300 ${size}px ${SANS}`; } while (ctx.measureText(TAG).width > maxW && --size > 20);
+        ctx.fillStyle = INK;
+        ctx.fillText(TAG, ox + sx, dateBase - 15.3 / 2 + size * 0.727 / 2);
+      } else {
+        ctx.fillStyle = MUTED; ctx.font = `400 21px ${MONO}`;
+        ctx.fillText(dateText(), ox + sx, dateBase);
+      }
     }
     // light grey dotted line down the middle: cut here to get two strips
     ctx.save();
@@ -70,14 +83,24 @@ export const LAYOUTS = {
   // Down the sheet the white is split evenly: the same gap (~74.4 px, 0.25 in) above the top photo,
   // between the photos, before the date and below it. The photos are 1055 x 712 (PHOTO_RATIO), the shape
   // of the viewfinder.
-  twoup: { need: 2, draw(ctx, p) {
+  twoup: { need: 2, draw(ctx, p, { caption = 'date', border = 'none' } = {}) {
     const m = 63, pw = W - 2 * m, ph = 712;
     const capH = 26.3, g = (H - 2 * ph - capH) / 4; // date cap height ~26.3 px
     p.forEach((img, i) => cover(ctx, img, m, g + i * (ph + g), pw, ph, 0.45));
     const capTop = g + 2 * ph + 2 * g;
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = MUTED; ctx.font = `400 36px ${MONO}`;
-    ctx.fillText(dateText(), W / 2, capTop + capH);
+    if (caption === 'tag') {
+      // the holiday tag, centred on the date's line so the photos stay put: 60 px, smaller if it would
+      // crowd the cocoa sticker at the bottom left
+      const maxW = W - 2 * (border === 'stickers' ? 225 : m);
+      let size = 60;
+      do { ctx.font = `400 ${size}px ${SANS}`; } while (ctx.measureText(TAG).width > maxW && --size > 30);
+      ctx.fillStyle = INK;
+      ctx.fillText(TAG, W / 2, capTop + capH / 2 + size * 0.727 / 2);
+    } else {
+      ctx.fillStyle = MUTED; ctx.font = `400 36px ${MONO}`;
+      ctx.fillText(dateText(), W / 2, capTop + capH);
+    }
   } },
 };
 
@@ -134,9 +157,10 @@ function grayscale(ctx) {
   ctx.putImageData(d, 0, 0);
 }
 
-export async function renderPrint(layout, photos, { border = 'none', filter = 'color' } = {}) {
+export async function renderPrint(layout, photos, { border = 'none', filter = 'color', caption = 'date' } = {}) {
   const { c, ctx } = sheet();
-  LAYOUTS[layout].draw(ctx, photos);
+  if (caption === 'tag') { try { await document.fonts.load(`400 60px ${SANS}`, TAG); await document.fonts.load(`300 36px ${SANS}`, TAG); } catch {} }
+  LAYOUTS[layout].draw(ctx, photos, { caption, border });
   if (filter === 'gray') grayscale(ctx);
   if (border === 'stickers' && STICKERS[layout]) {
     for (const [name, x, y, size, deg] of STICKERS[layout]) await drawSticker(ctx, name, x, y, size, deg);
